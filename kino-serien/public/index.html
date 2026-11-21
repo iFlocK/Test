@@ -420,6 +420,49 @@
   .news-old h3 { font-size: 15px; color: var(--label-2); margin: 14px 0 12px; }
   .row-btn + .val { flex: none; }
 
+  /* Kino-Locator */
+  .cine-start { max-width: 460px; margin: 8px auto 40px; text-align: center; }
+  .cine-badge { width: 72px; height: 72px; margin: 0 auto 14px; border-radius: 18px; display: grid; place-items: center; color: #fff;
+    background: linear-gradient(145deg, #ff375f, #ff9f0a); box-shadow: var(--shadow); }
+  .cine-badge svg { width: 38px; height: 38px; }
+  .cine-start h2 { font-size: 24px; margin: 0 0 8px; letter-spacing: 0; }
+  .cine-start > p { color: var(--label-2); font-size: 15px; margin: 0 0 18px; line-height: 1.45; }
+  .cine-start .error { color: var(--red); }
+  .cine-loc { width: 100%; height: 50px; border-radius: 14px; }
+  .cine-loc svg, .btn-sm svg { width: 18px; height: 18px; }
+  .cine-or { color: var(--label-3) !important; margin: 14px 0 !important; font-size: 13px !important; }
+  .cine-form { display: flex; gap: 8px; }
+  .cine-form .search { flex: 1; min-width: 0; height: 44px; }
+  .cine-form .btn { height: 44px; }
+  .cine-start .cine-note { font-size: 12px; color: var(--label-3); margin: 18px 0 0; }
+  .cine-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin: 4px 0 12px; }
+  .cine-head h2 { font-size: 22px; margin: 0; letter-spacing: 0; }
+  .cine-head p { margin: 2px 0 0; color: var(--label-2); font-size: 15px; }
+  .btn-sm { height: 34px; padding: 0 12px; font-size: 15px; border-radius: 999px; flex: none; }
+  .cine-head + .cine-form { margin-bottom: 16px; max-width: 460px; }
+  .cine-list { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+  .cine { background: var(--bg-2); border-radius: 14px; padding: 4px 14px 12px; }
+  .cine.nearest { box-shadow: inset 0 0 0 2px var(--blue); }
+  .cine-main { display: flex; align-items: center; gap: 12px; padding: 10px 0; color: inherit; text-decoration: none; }
+  .cine-ic { width: 40px; height: 40px; flex: none; border-radius: 10px; display: grid; place-items: center; color: #fff; background: linear-gradient(145deg, #ff375f, #ff9f0a); }
+  .cine-ic svg { width: 22px; height: 22px; }
+  .cine-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .cine-txt b { font-size: 17px; font-weight: 600; color: var(--blue); }
+  .cine-txt small { font-size: 13px; color: var(--label-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cine-txt em { font-style: normal; font-size: 12px; font-weight: 600; color: var(--blue); margin-top: 2px; }
+  .cine-dist { flex: none; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--label-2); }
+  .cine-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pill-btn { display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 12px; border-radius: 999px; font-size: 14px; font-weight: 500;
+    background: var(--fill); color: var(--label); text-decoration: none; }
+  .pill-btn svg { width: 15px; height: 15px; color: var(--label-2); }
+  .pill-btn.web { background: color-mix(in srgb, var(--blue) 15%, transparent); color: var(--blue); }
+  .pill-btn.web svg { color: var(--blue); }
+  .cine.skel { padding: 14px; } .cine.skel .line { margin-top: 0; } .cine.skel .line + .line { margin-top: 8px; }
+  .cine-wait > p { text-align: center; color: var(--label-2); font-size: 15px; }
+  .cine-foot { font-size: 12px; color: var(--label-3); text-align: center; margin: 18px 0 32px; }
+  .cine-foot a { color: inherit; }
+  #controlsWrap.no-search .controls > .search { display: none; }
+
   /* Schalter und Zeilen */
   .row .grow, .row > span:first-child { flex: 1; }
   .row .val, .row.muted { color: var(--label-2); }
@@ -431,6 +474,10 @@
 
   @media (max-width: 600px) {
     .wrap { padding: 0 16px; }
+    .segmented button { padding: 0 4px; font-size: 12px; letter-spacing: -.01em; }
+    .cine-list { grid-template-columns: 1fr; }
+    .cine-acts { flex-wrap: nowrap; } .pill-btn { flex: 1; justify-content: center; padding: 0 8px; font-size: 13px; } .pill-btn svg { display: none; }
+    .cine-head { flex-direction: column; gap: 8px; }
     .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 12px; }
     .card-title { font-size: 13px; margin-top: 8px; }
     .card-meta { font-size: 12px; }
@@ -472,6 +519,7 @@
         <button role="tab" data-tab="movies" aria-selected="true">Filme</button>
         <button role="tab" data-tab="tv" aria-selected="false">Serien</button>
         <button role="tab" data-tab="mine" aria-selected="false">Meine Liste</button>
+        <button role="tab" data-tab="cinema" aria-selected="false">Kino-Locator</button>
       </div>
       <label class="search">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -503,7 +551,7 @@
   const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
   const img = (size, path) => (PREVIEW ? PREVIEW.images?.[path] || BLANK : esc(IMG + size + path));
   const srcset = (path, sizes) => (PREVIEW ? '' : ` srcset="${sizes.map(([s, w]) => esc(IMG + s + path) + ' ' + w + 'w').join(', ')}"`);
-  const LS = { key: 'ks.key', region: 'ks.region', saved: 'ks.saved', tab: 'ks.tab', cache: 'ks.c:', lib: 'ks.lib', world: 'ks.world', rev: 'ks.rev', intro: 'ks.intro', fold: 'ks.fold', version: 'ks.version' };
+  const LS = { key: 'ks.key', region: 'ks.region', saved: 'ks.saved', tab: 'ks.tab', cache: 'ks.c:', lib: 'ks.lib', world: 'ks.world', rev: 'ks.rev', intro: 'ks.intro', fold: 'ks.fold', version: 'ks.version', cine: 'ks.cine' };
   const REGIONS = { DE: 'Deutschland', AT: 'Österreich', CH: 'Schweiz' };
   // Nachrichten, Reality-TV, Talkshows und Seifenopern ausblenden
   const TV_SKIP_GENRES = '10763|10764|10767|10766';
@@ -535,6 +583,8 @@
     tv: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="13" rx="2.5"/><path d="M8 21h8M12 18v3"/></svg>',
     person: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20.500a8 8 0 0 1 16 0"/></svg>',
     checkCircle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.500"/><path d="m8 12.500 3 3 5-6"/></svg>',
+    pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.3-7-11.5a7 7 0 0 1 14 0C19 14.700 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg>',
+    globe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.500 2.700 3.700 5.700 3.700 9s-1.200 6.300-3.700 9c-2.500-2.700-3.700-5.700-3.700-9S9.500 5.700 12 3z"/></svg>',
     heart: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.7s-7.6-4.6-9.4-9.4C1.300 7.800 3.500 4.300 7.100 4.300c2 0 3.500 1.100 4.900 2.900 1.400-1.800 2.900-2.900 4.900-2.900 3.600 0 5.800 3.500 4.500 7-1.800 4.800-9.400 9.400-9.400 9.400z"/></svg>',
     heartO: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20.700s-7.600-4.600-9.400-9.400C1.300 7.800 3.500 4.300 7.100 4.300c2 0 3.500 1.100 4.900 2.900 1.400-1.800 2.900-2.900 4.900-2.900 3.600 0 5.800 3.500 4.500 7-1.800 4.800-9.400 9.400-9.400 9.400z"/></svg>',
     list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6.5 1.5 1.5L8 5M4 12.5 5.5 14 8 11M4 18.5 5.5 20 8 17M12 7h8M12 13h8M12 19h8"/></svg>',
@@ -575,7 +625,7 @@
     lists: {},
     fold: store.get(LS.fold, {}),   // eingeklappte Bereiche in „Meine Liste“
   };
-  if (!['movies', 'tv', 'mine'].includes(state.tab)) state.tab = state.tab === 'saved' ? 'mine' : 'movies';
+  if (!['movies', 'tv', 'mine', 'cinema'].includes(state.tab)) state.tab = state.tab === 'saved' ? 'mine' : 'movies';
   const lang = () => 'de-' + state.region;
 
   // ---------- Meine Liste (Speicher) ----------
@@ -1106,17 +1156,131 @@
     if (changed) { store.set(LS.lib, lib); if (state.tab === 'mine') render(); }
   }
 
+  // ---------- Kino-Locator ----------
+  // Kinos aus OpenStreetMap (Nominatim), direkt aus dem Browser, ohne Schlüssel und ohne Netlify.
+  // Der Standort geht nur für die Suche an OpenStreetMap und bleibt sonst in diesem Browser.
+  const OSM = 'https://nominatim.openstreetmap.org/';
+  const lastWhere = store.get(LS.cine, null);
+  const cine = { status: 'idle', where: lastWhere?.at > Date.now() - 7 * 864e5 ? lastWhere : null, list: [], error: '' };
+  const isApple = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
+  const km = (a, b) => {
+    const R = 6371, r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLon = (b.lon - a.lon) * r;
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(h));
+  };
+  const fmtKm = (d) => (d < 1 ? Math.round(d * 1000 / 10) * 10 + ' m' : d.toLocaleString('de-DE', { maximumFractionDigits: d < 10 ? 1 : 0 }) + ' km');
+  async function osm(path, params) {
+    const r = await fetch(OSM + path + '?' + new URLSearchParams({ format: 'jsonv2', 'accept-language': 'de', ...params }));
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  }
+  const placeName = (a = {}) => [a.suburb || a.city_district || a.quarter, a.city || a.town || a.village || a.municipality].filter(Boolean).filter((x, i, arr) => arr.indexOf(x) === i).join(', ');
+
+  function locateMe() {
+    if (PREVIEW?.geo) { useWhere({ ...PREVIEW.geo, at: Date.now() }); return; }
+    if (!navigator.geolocation) { cine.status = 'error'; cine.error = 'Dein Browser kann den Standort nicht bestimmen. Gib einfach einen Ort oder eine PLZ ein.'; render(); return; }
+    cine.status = 'locating'; render();
+    navigator.geolocation.getCurrentPosition(async (pos) => {
+      const where = { lat: pos.coords.latitude, lon: pos.coords.longitude, label: 'deinem Standort', at: Date.now() };
+      try { const r = await osm('reverse', { lat: where.lat, lon: where.lon, zoom: 14, addressdetails: 1 }); where.label = placeName(r.address) || where.label; } catch {}
+      useWhere(where);
+    }, (err) => {
+      cine.status = 'error';
+      cine.error = err.code === 1 ? 'Du hast den Standort nicht freigegeben. Gib stattdessen einen Ort oder eine PLZ ein, oder erlaube den Standort in den Einstellungen deines Browsers.'
+        : 'Dein Standort ließ sich gerade nicht bestimmen. Versuch es noch einmal oder gib einen Ort ein.';
+      render();
+    }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 10 * 60e3 });
+  }
+  async function searchPlace(q) {
+    cine.status = 'loading'; render();
+    try {
+      const r = await osm('search', { q, limit: 1, countrycodes: 'de,at,ch', addressdetails: 1 });
+      if (!r.length) { cine.status = 'error'; cine.error = `„${q}“ wurde nicht gefunden. Versuch es mit einer PLZ oder einem anderen Ortsnamen.`; render(); return; }
+      useWhere({ lat: +r[0].lat, lon: +r[0].lon, label: placeName(r[0].address) || r[0].name || q, at: Date.now() });
+    } catch { cine.status = 'error'; cine.error = 'Die Ortssuche ist gerade nicht erreichbar. Versuch es gleich noch einmal.'; render(); }
+  }
+  function useWhere(where) { cine.where = where; store.set(LS.cine, where); findCinemas(where); }
+  async function findCinemas(where) {
+    cine.status = 'loading'; render();
+    try {
+      let list = [];
+      for (const span of [0.25, 0.6]) {   // erst im Umkreis von etwa 25 km, bei wenigen Treffern weiter
+        const dLon = span / Math.cos(where.lat * Math.PI / 180);
+        const r = await osm('search', { amenity: 'cinema', limit: 50, bounded: 1, extratags: 1, addressdetails: 1,
+          viewbox: [where.lon - dLon, where.lat + span, where.lon + dLon, where.lat - span].join(',') });
+        list = r.filter((x) => x.name).map((x) => {
+          const a = x.address || {}, t = x.extratags || {};
+          const c = { name: x.name, lat: +x.lat, lon: +x.lon, web: t.website || t['contact:website'] || t.url || '',
+            street: [a.road, a.house_number].filter(Boolean).join(' '), city: [a.postcode, a.city || a.town || a.village || a.municipality].filter(Boolean).join(' '),
+            open: t.opening_hours || '' };
+          c.dist = km(where, c);
+          return c;
+        }).sort((a, b) => a.dist - b.dist);
+        // dasselbe Kino doppelt eingetragen? Das mit Website behalten
+        list = list.filter((c, i) => !list.some((d, j) => j !== i && d.name.toLowerCase() === c.name.toLowerCase() && km(c, d) < 0.4 && (d.web && !c.web || (!!d.web === !!c.web && j < i))));
+        if (list.length >= 3) break;
+      }
+      cine.list = list.slice(0, 25); cine.status = 'done';
+    } catch { cine.status = 'error'; cine.error = 'Die Kinosuche ist gerade nicht erreichbar. Versuch es gleich noch einmal.'; }
+    if (state.tab === 'cinema') render();
+  }
+  const appleUrl = (c) => `https://maps.apple.com/?daddr=${c.lat},${c.lon}&q=${encodeURIComponent(c.name)}`;
+  const googleUrl = (c) => `https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lon}`;
+  const webUrl = (u) => (/^https?:\/\//i.test(u) ? u : 'https://' + u.replace(/^\/+/, ''));
+  function cinemaHTML() {
+    const searchForm = `<form class="cine-form" id="cineForm">
+        <label class="search cine-q"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="cineQ" type="search" placeholder="Ort oder PLZ" autocomplete="address-level2" enterkeyhint="search" aria-label="Ort oder PLZ"></label>
+        <button class="btn btn-gray" type="submit">Suchen</button></form>`;
+    const locBtn = (label) => `<button class="btn btn-filled cine-loc" data-cine="locate">${icons.pin} ${label}</button>`;
+    if (cine.status === 'locating' || cine.status === 'loading') return `<div class="cine-wait">${skeletonRows()}<p>${cine.status === 'locating' ? 'Bestimme deinen Standort …' : 'Suche Kinos …'}</p></div>`;
+    if (cine.status === 'done') {
+      const head = `<div class="cine-head"><div><h2>Kinos in der Nähe</h2><p>von ${esc(cine.where.label)} · ${cine.list.length} ${cine.list.length === 1 ? 'Kino' : 'Kinos'}</p></div>
+        <button class="btn btn-tinted btn-sm" data-cine="locate">${icons.pin} Mein Standort</button></div>${searchForm}`;
+      if (!cine.list.length) return head + `<div class="empty small">Im Umkreis von etwa 60 km wurde kein Kino gefunden.</div>`;
+      return head + `<div class="cine-list">${cine.list.map((c, i) => {
+        const addr = [c.street, c.city].filter(Boolean).join(', ');
+        return `<div class="cine${i === 0 ? ' nearest' : ''}">
+          <a class="cine-main" href="${esc(isApple ? appleUrl(c) : googleUrl(c))}" target="_blank" rel="noopener" aria-label="Route zu ${esc(c.name)}">
+            <span class="cine-ic">${icons.ticket}</span>
+            <span class="cine-txt"><b>${esc(c.name)}</b><small>${esc(addr || 'Adresse nicht eingetragen')}</small>${i === 0 ? '<em>Am nächsten</em>' : ''}</span>
+            <span class="cine-dist">${fmtKm(c.dist)}</span>
+          </a>
+          <div class="cine-acts">
+            <a class="pill-btn" href="${esc(appleUrl(c))}" target="_blank" rel="noopener">${icons.pin} Apple Karten</a>
+            <a class="pill-btn" href="${esc(googleUrl(c))}" target="_blank" rel="noopener">${icons.pin} Google Maps</a>
+            ${c.web ? `<a class="pill-btn web" href="${esc(webUrl(c.web))}" target="_blank" rel="noopener">${icons.globe} Website</a>`
+              : `<a class="pill-btn" href="https://www.google.com/search?q=${encodeURIComponent(c.name + ' ' + (c.city || '') + ' Kino')}" target="_blank" rel="noopener">${icons.search} Website suchen</a>`}
+          </div></div>`;
+      }).join('')}</div>
+      <p class="cine-foot">Kino-Daten © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende. Fehlt ein Kino? Dann ist es dort noch nicht eingetragen.</p>`;
+    }
+    return `<div class="cine-start">
+      <div class="cine-badge">${icons.pin}</div>
+      <h2>Welches Kino ist am nächsten?</h2>
+      <p>Tipp auf den Knopf, dann zeigt NextUp die Kinos in deiner Nähe. Ein Tipp auf ein Kino startet die Route, daneben findest du die Website.</p>
+      ${cine.status === 'error' ? `<p class="error">${esc(cine.error)}</p>` : ''}
+      ${locBtn('Kinos in meiner Nähe finden')}
+      <p class="cine-or">oder</p>
+      ${searchForm}
+      <p class="cine-note">Dein Standort wird nur für die Suche an OpenStreetMap geschickt und nirgends gespeichert außer in diesem Browser.</p>
+    </div>`;
+  }
+  const skeletonRows = () => '<div class="cine-list">' + Array.from({ length: 5 }, () => '<div class="cine skel"><div class="line"></div><div class="line short"></div></div>').join('') + '</div>';
+
   const TAB_LISTS = { movies: ['nowMovies', 'soonMovies'], tv: ['nowTv', 'soonTv'] };
   const SUBTITLES = {
     movies: () => `Was jetzt in den Kinos in ${REGIONS[state.region]} läuft und was bald startet.`,
     tv: () => `Neue Serien und neue Staffeln, die du in ${REGIONS[state.region]} streamen kannst.`,
     mine: mineStats,
+    cinema: () => 'Finde Kinos in deiner Nähe, mit Route und Website.',
   };
 
   function render() {
     if (state.query.trim().length >= 2) { $('#subtitle').textContent = 'Suche in allen Filmen und Serien.'; view.innerHTML = searchHTML(); return; }
     $('#subtitle').textContent = SUBTITLES[state.tab]();
     if (state.tab === 'mine') { view.innerHTML = mineHTML(); return; }
+    if (state.tab === 'cinema') { view.innerHTML = cinemaHTML(); return; }
     const ids = TAB_LISTS[state.tab];
     view.innerHTML = filtersHTML() + heroHTML(ids[0]) + ids.map(sectionHTML).join('');
   }
@@ -1128,8 +1292,11 @@
       b.setAttribute('aria-selected', on);
       if (on) $('#thumb').style.transform = `translateX(${i * 100}%)`;
     });
+    $('#controlsWrap').classList.toggle('no-search', tab === 'cinema');   // im Kino-Locator gibt es die Ortssuche
+    sizeThumb();
     render();
     if (tab === 'mine') { refreshMine(); return; }
+    if (tab === 'cinema') { if (cine.status === 'idle' && cine.where) findCinemas(cine.where); return; }
     await Promise.all(TAB_LISTS[tab].map(async (id) => {
       if (!state.lists[id]) { await loadList(id, LISTS[id].pages); if (state.tab === tab) render(); }
     }));
@@ -1499,6 +1666,12 @@
   // ---------- Patch Notes nach einem Update ----------
   // Neue Version: oben einen Eintrag ergänzen. Wer die Seite schon kennt, sieht ihn beim nächsten Öffnen einmal.
   const CHANGELOG = [
+    { v: '1.2.0', title: 'Das Kino-Locator-Update', tag: 'Popcorn gibt es jetzt auch zum Mitnehmen.', notes: [
+      ['📍', 'Kino-Locator', 'Neuer Reiter oben: Ein Tipp, und NextUp zeigt dir die Kinos in deiner Nähe, sortiert nach Entfernung.'],
+      ['🗺️', 'Direkt hinfahren', 'Tipp auf ein Kino, und Apple Karten oder Google Maps starten die Route. Du kannst auch selbst wählen.'],
+      ['🌐', 'Zur Kino-Website', 'Programm und Tickets checken? Der Website-Knopf bringt dich direkt hin.'],
+      ['🏙️', 'Auch ohne Standort', 'Lieber nicht orten lassen oder woanders unterwegs? Einfach Ort oder PLZ eingeben.'],
+    ] },
     { v: '1.1.0', title: 'Das Lieblings-Update', tag: 'Frisch aus dem Feedback-Kino, mit extra Butter.', notes: [
       ['❤️', 'Lieblingsfilme und Lieblingsserien', 'Tipp bei einem Film oder einer Serie aufs Herz. Deine Lieblinge bekommen in „Meine Liste“ ihren eigenen roten Teppich.'],
       ['🎞️', 'Ganze Filmreihen', 'Harry Potter 1 bis 8 auf einen Blick: Unter jedem Film einer Reihe stehen alle Teile zum Antippen. Nie wieder raten, welcher Teil als Nächstes dran ist.'],
@@ -1569,6 +1742,7 @@
     ['tv', 'Serien', 'Neue Serien und neue Staffeln, die du hier streamen kannst. Oben filterst du nach Anbieter und Genre.'],
     ['search', 'Suche', 'Finde jeden Film und jede Serie, auch ältere. Ein Tipp aufs Cover zeigt Handlung, Trailer und Besetzung.'],
     ['checkCircle', 'Abhaken', 'Markiere Filme als gesehen. Bei Serien hakst du ganze Staffeln oder einzelne Folgen ab.'],
+    ['pin', 'Kino-Locator', 'Zeigt dir die Kinos in deiner Nähe. Ein Tipp startet die Route, daneben geht es zur Website.'],
     ['heartO', 'Favoriten', 'Markiere Lieblingsfilme und -serien mit dem Herz. Sie bekommen in „Meine Liste“ einen eigenen Bereich.'],
     ['list', 'Meine Liste', 'Zeigt deine nächste Folge, wann neue Folgen kommen, was du dir gemerkt und was du gesehen hast. Bereiche lassen sich einklappen.'],
     ['person', 'Konto', 'Lege unter dem Zahnrad oben rechts ein Konto an, dann ist deine Liste auf all deinen Geräten gleich.'],
@@ -1686,6 +1860,7 @@
     }
     const card = e.target.closest('.card[data-id], .hero[data-id]');
     if (card) { openDetail(card.dataset.type, Number(card.dataset.id)); return; }
+    if (e.target.closest('[data-cine="locate"]')) { locateMe(); return; }
     const fold = e.target.closest('[data-fold]');
     if (fold) { const id = fold.dataset.fold; state.fold[id] = !state.fold[id]; store.set(LS.fold, state.fold); render(); return; }
     const more = e.target.closest('[data-more]');
@@ -1697,6 +1872,12 @@
       showTab(tab.dataset.tab);
       const y = $('#controlsWrap').offsetTop - $('#nav').offsetHeight; if (scrollY > y) scrollTo({ top: y });
     }
+  });
+  document.addEventListener('submit', (e) => {
+    if (e.target.id !== 'cineForm') return;
+    e.preventDefault();
+    const q = $('#cineQ').value.trim();
+    if (q) searchPlace(q);
   });
   document.addEventListener('change', (e) => {
     if (e.target.id === 'fGenre') { state.genre[state.tab] = e.target.value; render(); }

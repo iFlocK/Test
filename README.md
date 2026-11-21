@@ -98,6 +98,12 @@ Live unter https://nextup-filme-serien.netlify.app (Netlify-Projekt `nextup-film
   Grauer Haken, wenn alles Erschienene gesehen ist, aber weitere Folgen kommen können.
 - **Popcorn-Regen** beim Markieren eines Films als gesehen und wenn eine Serie komplett wird (nicht bei jeder einzelnen Folge).
 - **Suchfeld** mit X zum Leeren.
+- **Kino-Locator** (eigener Reiter): Kinos in der Nähe aus OpenStreetMap über Nominatim (`nominatim.openstreetmap.org`, ohne Schlüssel,
+  direkt aus dem Browser, kein Netlify-Guthaben). Standort per Browser-Abfrage erst auf Knopfdruck, sonst Ort oder PLZ eingeben.
+  Suche im Umkreis von etwa 25 km, bei weniger als 3 Treffern etwa 60 km; sortiert nach Entfernung, höchstens 25.
+  Pro Kino Route in Apple Karten oder Google Maps (Tipp auf den Namen: Apple-Geräte Apple Karten, sonst Google Maps) und die Website,
+  wenn in OpenStreetMap eingetragen, sonst eine Websuche. Der letzte Ort bleibt eine Woche im Browser (`ks.cine`).
+  Nominatim erlaubt höchstens eine Anfrage pro Sekunde und keine Massenabfragen; für eine private Seite reicht das.
 - **Vorschau ohne Netlify:** Die Seite liest `window.KS_PREVIEW` (Schlüssel, eingebettete Bilder, Beispiel-Liste). Eine Claude-Vorschau mit echten TMDB-Daten
   baut man, indem man Antworten und Cover aufnimmt und vor dem Seiten-Skript einen `fetch`-Ersatz einbettet, der sie ausliefert.
 - **Details** per Tipp aufs Cover: Handlung, Trailer, Staffeln und Folgen, Besetzung, Sender, nächste Folge, Streaming-Anbieter.
