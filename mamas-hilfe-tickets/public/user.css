@@ -1,0 +1,60 @@
+/* Ansicht für Mama: groß, kontrastreich, einfach */
+html { font-size: 20px; }
+@media (max-width: 380px) { html { font-size: 19px; } }
+.wrap { max-width: 760px; margin: 0 auto; padding: 1rem 1rem 6rem; }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .75rem; min-height: 3rem; }
+.topbar h1 { margin: 0; font-size: 1.5rem; }
+.back { font-size: 1.05rem; padding: .5em .9em; min-height: 52px; }
+.btn { font-size: 1.05rem; min-height: 56px; }
+.btn.big { width: 100%; min-height: 84px; font-size: 1.5rem; border-radius: 20px; box-shadow: 0 4px 0 rgba(0,0,0,.18); }
+.btn.huge { width: 100%; min-height: 72px; font-size: 1.3rem; border-radius: 18px; }
+.hello { font-size: 1.35rem; margin: .25rem 0 1rem; font-weight: 700; }
+h2.section { font-size: 1.25rem; margin: 1.6rem 0 .6rem; }
+
+.ticket-list { display: flex; flex-direction: column; gap: .75rem; padding: 0; margin: 0; list-style: none; }
+.ticket-card { display: block; text-decoration: none; color: var(--text); background: var(--card); border: 2px solid var(--border); border-radius: 18px; padding: .9rem 1rem; position: relative; }
+.ticket-card:active { background: var(--soft); }
+.ticket-card.unread { border-color: var(--primary); border-width: 3px; }
+.ticket-card .t-title { font-weight: 700; font-size: 1.1rem; display: block; margin-bottom: .35rem; overflow-wrap: anywhere; }
+.ticket-card .t-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .75rem; font-size: .9rem; color: var(--muted); }
+.ticket-card .badge { font-size: .95rem; }
+.new-pill { background: var(--primary); color: var(--on-primary); border-radius: 999px; padding: .1em .7em; font-weight: 800; font-size: .85rem; }
+.empty { text-align: center; padding: 2rem 1rem; }
+
+/* Kacheln */
+fieldset { border: 0; padding: 0; margin: 0 0 1.4rem; }
+legend { font-weight: 800; font-size: 1.25rem; margin-bottom: .6rem; padding: 0; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.tile { position: relative; }
+.tile input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; cursor: pointer; margin: 0; }
+.tile .face { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3rem; text-align: center; min-height: 112px; padding: .6rem; border: 3px solid var(--border); border-radius: 18px; background: var(--card); font-weight: 700; font-size: 1.05rem; }
+.tile .face .ico { font-size: 2.3rem; line-height: 1; }
+.tile input:checked + .face { border-color: var(--primary); background: var(--soft); box-shadow: 0 0 0 3px var(--primary) inset; }
+.tile input:checked + .face::after { content: "✓ ausgewählt"; font-size: .85rem; color: var(--primary); }
+.tile input:focus-visible + .face { outline: 3px solid var(--primary); outline-offset: 2px; }
+.tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+textarea.big, input.big { width: 100%; border: 3px solid var(--border); border-radius: 16px; padding: .8rem 1rem; background: var(--card); font-size: 1.1rem; }
+textarea.big { min-height: 9rem; resize: vertical; }
+textarea.big:focus, input.big:focus { border-color: var(--primary); outline: none; }
+.hint { color: var(--muted); font-size: .95rem; margin: .3rem 0 .6rem; }
+.photo-btn { width: 100%; min-height: 64px; }
+.pin-input { font-size: 2rem; text-align: center; letter-spacing: .4em; }
+
+.composer { position: sticky; bottom: 0; background: var(--bg); padding: .75rem 0 calc(.75rem + var(--safe-b)); border-top: 2px solid var(--border); margin-top: 1.5rem; }
+.composer textarea { min-height: 5.5rem; }
+.composer .row { display: flex; gap: .6rem; margin-top: .6rem; }
+.composer .row .btn { flex: 1; }
+.done-banner { background: var(--st-done-bg); color: var(--st-done); border-radius: 14px; padding: .8rem 1rem; font-weight: 700; margin-bottom: .75rem; }
+.bubble { font-size: 1.05rem; }
+.bubble .thumb { width: 104px; height: 104px; }
+.thumb { width: 96px; height: 96px; }
+.page-foot { text-align: center; margin-top: 2rem; font-size: .95rem; }
+.page-foot a { padding: .6em; display: inline-block; }
+.success { text-align: center; }
+.success .check { font-size: 4rem; }
+
+/* Korrekturen nach Sichtprüfung */
+.badge { white-space: normal; text-align: left; line-height: 1.25; padding: .3em .8em; }
+h1.ticket-title { font-size: 1.3rem; margin: .5rem 0 .5rem; overflow-wrap: anywhere; }
+.topbar .back { flex: none; }
