@@ -1,7 +1,7 @@
 // Service Worker: App-Hülle zwischenspeichern (Offline-Start) und Push-Nachrichten anzeigen.
-const CACHE = "mh-shell-v1";
+const CACHE = "mh-shell-v2";
 const SHELL = [
-  "/", "/base.css", "/user.css", "/admin.css", "/common.js", "/app.js", "/admin/", "/admin/admin.js",
+  "/", "/base.css", "/user.css", "/admin.css", "/common.js", "/app.js", "/triage.js", "/triage-data.js", "/admin/", "/admin/admin.js",
   "/hilfe.html", "/icons/icon.svg", "/icons/icon-192.png", "/icons/admin-icon.svg",
 ];
 

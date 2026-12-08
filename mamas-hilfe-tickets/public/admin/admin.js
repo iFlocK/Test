@@ -11,13 +11,14 @@ let cfg = { adminName: "", userName: "" };
 let stop = null;
 let picker = null;
 let tickets = [];
-let filters = { status: "aktiv", category: "", priority: "", q: "", sort: "updated" };
+let filters = { status: "aktiv", category: "", sub: "", priority: "", q: "", sort: "updated" };
 try { Object.assign(filters, JSON.parse(localStorage.getItem(FILTER_KEY) || "{}")); } catch { /* */ }
 const saveFilters = () => { try { localStorage.setItem(FILTER_KEY, JSON.stringify(filters)); } catch { /* */ } };
 
 const badge = (s) => h("span", { class: "badge s-" + s }, STATUS[s] || s);
 const prio = (p) => h("span", { class: "prio p-" + p }, PRIO[p] || p);
 const catLabel = (c) => { const x = CATEGORIES[c]; return x ? `${x.icon} ${x.label}` : c; };
+const catSub = (t) => (t.subLabel ? `${catLabel(t.category)} › ${t.subLabel}` : catLabel(t.category));
 
 function cleanup() {
   if (stop) { stop(); stop = null; }
@@ -52,6 +53,7 @@ function applyFilters(list) {
     if (filters.status === "aktiv" && t.status === "erledigt") return false;
     if (filters.status && filters.status !== "aktiv" && filters.status !== "alle" && t.status !== filters.status) return false;
     if (filters.category && t.category !== filters.category) return false;
+    if (filters.sub && t.sub !== filters.sub) return false;
     if (filters.priority && t.priority !== filters.priority) return false;
     if (q && !(String(t.id) === q || t.searchText.toLowerCase().includes(q) || (CATEGORIES[t.category]?.label || "").toLowerCase().includes(q))) return false;
     return true;
@@ -73,13 +75,23 @@ async function listView() {
   const sel = (key, label, opts) => h("label", null, label, h("select", { class: "field", onchange: (e) => { filters[key] = e.target.value; saveFilters(); drawRows(); drawCounters(); } },
     opts.map(([v, t]) => h("option", { value: v, selected: filters[key] === v }, t))));
   const search = h("input", { class: "field", type: "search", placeholder: "Nummer, Titel oder Text …", value: filters.q, "aria-label": "Suche", oninput: (e) => { filters.q = e.target.value; saveFilters(); drawRows(); } });
+  const subSelect = h("select", { class: "field", "aria-label": "Unterkategorie", onchange: (e) => { filters.sub = e.target.value; saveFilters(); drawRows(); } });
+  const fillSub = () => {
+    const seen = new Map();
+    for (const t of tickets) if (t.sub && (!filters.category || t.category === filters.category)) seen.set(t.sub, `${CATEGORIES[t.category]?.label || t.category} › ${t.subLabel}`);
+    if (filters.sub && !seen.has(filters.sub)) filters.sub = "";
+    clear(subSelect);
+    subSelect.append(h("option", { value: "" }, "Alle"), ...[...seen].sort((a, b) => a[1].localeCompare(b[1], "de")).map(([v, l]) => h("option", { value: v, selected: filters.sub === v }, l)));
+  };
   const filterBar = h("section", { class: "filters", "aria-label": "Filter" },
     h("label", { class: "search" }, "Suche", search),
     sel("status", "Status", [["aktiv", "Aktive (ohne erledigt)"], ["alle", "Alle"], ...Object.entries(STATUS)]),
-    sel("category", "Gerät / Kategorie", [["", "Alle"], ...Object.entries(CATEGORIES).map(([k, c]) => [k, c.label])]),
+    h("label", null, "Gerät / Kategorie", h("select", { class: "field", onchange: (e) => { filters.category = e.target.value; filters.sub = ""; saveFilters(); fillSub(); drawRows(); drawCounters(); } },
+      [["", "Alle"], ...Object.entries(CATEGORIES).map(([k, c]) => [k, c.label])].map(([v, t]) => h("option", { value: v, selected: filters.category === v }, t)))),
+    h("label", null, "Unterkategorie", subSelect),
     sel("priority", "Priorität", [["", "Alle"], ...Object.entries(PRIO)]),
     sel("sort", "Sortierung", [["updated", "Zuletzt aktualisiert"], ["newest", "Neueste zuerst"], ["oldest", "Älteste zuerst"], ["priority", "Priorität"]]),
-    h("button", { class: "btn small", type: "button", onclick: () => { filters = { status: "aktiv", category: "", priority: "", q: "", sort: "updated" }; saveFilters(); listView(); } }, "Zurücksetzen"));
+    h("button", { class: "btn small", type: "button", onclick: () => { filters = { status: "aktiv", category: "", sub: "", priority: "", q: "", sort: "updated" }; saveFilters(); listView(); } }, "Zurücksetzen"));
   app.append(header(), counters, filterBar,
     h("div", { class: "table-head", "aria-hidden": "true" }, h("span", null, "Nr."), h("span", null, "Meldung"), h("span", null, "Gerät"), h("span", null, "Status"), h("span", null, "Priorität"), h("span", null, "Aktualisiert")),
     rows);
@@ -101,13 +113,13 @@ async function listView() {
       rows.append(h("a", { class: "row" + (t.unread ? " unread" : ""), role: "listitem", href: `#/t/${t.id}` },
         h("span", { class: "num" }, "#" + t.id),
         h("span", { class: "t" }, h("span", { class: "ttl" }, t.unread ? h("span", { class: "dot", title: "Ungelesen" }) : null, t.title), h("span", { class: "snip" }, (t.lastAuthor === "admin" ? "Du: " : "") + t.snippet)),
-        h("span", { class: "cat" }, catLabel(t.category)),
+        h("span", { class: "cat" }, catLabel(t.category), t.subLabel ? h("span", { class: "subl" }, t.subLabel) : null),
         h("span", { class: "st" }, badge(t.status)),
         h("span", { class: "pr" }, prio(t.priority)),
         h("span", { class: "upd" }, fmtWhen(t.updatedAt))));
     }
   };
-  const load = async () => { tickets = (await api("/tickets")).tickets; drawCounters(); drawRows(); };
+  const load = async () => { tickets = (await api("/tickets")).tickets; fillSub(); drawCounters(); drawRows(); };
   await load();
   stop = poll(load, 30000);
 }
@@ -127,6 +139,7 @@ async function detailView(id) {
     Object.entries(PRIO).map(([v, l]) => h("option", { value: v }, l)));
   const thread = h("div", { class: "thread" });
   const first = h("div", { class: "card firstmsg" });
+  const triageBox = h("section", { class: "card triage", "aria-label": "Eingrenzung", hidden: true });
   const title = h("h2");
   const meta = h("div", { class: "meta" });
 
@@ -178,16 +191,31 @@ async function detailView(id) {
   app.append(
     header(h("a", { class: "btn small", href: "#/" }, "← Übersicht")),
     h("div", { class: "detail" },
-      h("div", null, title, meta, first, thread, compose),
+      h("div", null, title, meta, triageBox, first, thread, compose),
       h("aside", null, h("div", { class: "card" },
         h("label", null, "Status", statusSel), h("label", null, "Priorität", prioSel),
         doneBtn, reopenBtn, h("hr"), delBtn))),
     dlg);
 
+  function drawTriage() {
+    const g = t.triage;
+    triageBox.hidden = !g;
+    clear(triageBox);
+    if (!g) return;
+    triageBox.append(
+      h("h3", null, "🔎 Eingrenzung", g.urgent ? h("span", { class: "badge s-wartet urgent" }, "dringend") : null),
+      h("p", { class: "tri-summary" }, g.summary),
+      h("ul", { class: "tri-list" },
+        h("li", null, h("strong", null, "Unterkategorie: "), `${CATEGORIES[t.category]?.label || t.category} › ${g.subLabel}`),
+        g.steps.map((s) => h("li", null, h("strong", null, s.key + ": "), s.a)),
+        g.tips.map((x) => h("li", null, h("strong", null, `Tipp „${x.title}“: `), "probiert, half nicht"))),
+      g.guess ? h("p", { class: "tri-guess" }, h("strong", null, "Vermutung: "), g.guess) : null);
+  }
   let sig = "";
   function draw(force) {
     title.textContent = `#${t.id} · ${t.title}`;
-    meta.textContent = `${catLabel(t.category)} · gemeldet ${fmtFullDate(t.createdAt)}`;
+    meta.textContent = `${catSub(t)} · gemeldet ${fmtFullDate(t.createdAt)}`;
+    drawTriage();
     statusSel.value = t.status; prioSel.value = t.priority;
     doneBtn.hidden = t.status === "erledigt"; reopenBtn.hidden = t.status !== "erledigt";
     const s = t.updatedAt + t.timeline.length + t.status + t.priority;
@@ -310,6 +338,10 @@ async function settingsView() {
       h("section", { class: "card settings-grid" }, h("h3", null, "Push-Nachrichten"), pushMsg, h("div", null, pushBtn, " ", pushTest),
         h("p", null, h("a", { href: "/hilfe.html#admin" }, "Anleitung: App installieren & Push aktivieren (iPhone / Windows)"))),
       access,
+      h("section", { class: "card settings-grid" }, h("h3", null, "Selbst gelöst (Statistik)"),
+        h("p", { class: "muted" }, "Wie oft Mama ein Problem mit den Tipps des Assistenten selbst gelöst hat. Dafür entsteht kein Ticket und es gibt keine Benachrichtigung."),
+        h("p", null, h("strong", null, String(data.stats?.solvedTotal || 0)), " selbst gelöst"),
+        data.stats?.bySub?.length ? h("ul", null, data.stats.bySub.map((x) => h("li", null, `${x.label}: ${x.count}`))) : null),
       h("section", { class: "card" }, h("button", { class: "btn", type: "button", onclick: async () => { await api("/logout", { method: "POST" }); loginView(); } }, "Abmelden"))));
 }
 

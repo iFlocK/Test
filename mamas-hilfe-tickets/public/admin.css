@@ -85,3 +85,15 @@ aside hr { border: 0; border-top: 1px solid var(--border); width: 100%; margin: 
   aside .card hr { display: none; }
   header.top h1 { flex-basis: 100%; }
 }
+
+.filters { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.filters .search { grid-column: span 2; }
+.filters > .btn { align-self: end; }
+.row .subl { display: block; color: var(--muted); font-size: .8rem; }
+.triage { margin-bottom: 1rem; border-left: 6px solid var(--st-work); }
+.triage h3 { margin: 0 0 .4rem; display: flex; gap: .6rem; align-items: center; }
+.triage .tri-summary { margin: 0 0 .6rem; }
+.triage .tri-list { margin: 0 0 .6rem; padding-left: 1.2rem; }
+.triage .tri-guess { margin: 0; background: var(--st-work-bg); color: var(--st-work); border-radius: 10px; padding: .5rem .75rem; }
+.badge.urgent { background: #b00020; color: #fff; }
+@media (max-width: 880px) { .filters .search { grid-column: 1 / -1; } }

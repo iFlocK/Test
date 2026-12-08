@@ -87,6 +87,62 @@ r = await call(user, "DELETE", `/tickets/${id}`); assert.equal(r.status, 403); o
 r = await call(admin, "DELETE", `/tickets/${id}`); assert.equal(r.status, 200); ok("Admin löscht Test-Ticket");
 r = await call(admin, "GET", `/tickets/${id}`); assert.equal(r.status, 404); ok("gelöscht = 404");
 
+// ---- Eingrenzungs-Assistent (Triage)
+{
+  const tri = { sub: "drucker.nicht", steps: [{ key: "Drucker ist an", a: "Ja" }, { key: "Druckt vom Handy", a: "Ja" }, { key: "Druckt vom PC", a: "Nein" }], tips: [{ title: "Computer neu starten", result: "half_nicht" }], guess: "Handy druckt, PC nicht: Problem am PC", urgent: false };
+  const created = [];
+  const mk = async (category, triage, extra = {}) => call(user, "POST", "/tickets", { category, description: "Drucker: Druckt nicht.\n\nGeht seit gestern nicht.", ...(triage === undefined ? {} : { triage }), ...extra });
+  r = await call(admin, "GET", "/settings"); const solvedBefore = r.data.stats.solvedTotal;
+
+  r = await mk("drucker", tri); assert.equal(r.status, 201); const tid = r.data.ticket.id; created.push(tid);
+  assert.equal(r.data.ticket.triage, undefined); ok("Triage-Ticket angelegt, Mama bekommt die Eingrenzung nicht zurück");
+  r = await call(admin, "GET", "/tickets/" + tid); const g = r.data.ticket.triage;
+  assert.equal(g.sub, "drucker.nicht"); assert.equal(g.subLabel, "Druckt nicht");
+  assert.ok(g.summary.startsWith("Drucker, Druckt nicht. Drucker ist an: Ja. Druckt vom Handy: Ja. Druckt vom PC: Nein."), g.summary);
+  assert.ok(g.summary.includes("Vermutung: Handy druckt, PC nicht: Problem am PC")); assert.equal(r.data.ticket.priority, "normal");
+  ok("Admin sieht lesbare Zusammenfassung: " + g.summary.slice(0, 90) + "…");
+  r = await call(admin, "GET", "/tickets"); const li = r.data.tickets.find((t) => t.id === tid);
+  assert.equal(li.sub, "drucker.nicht"); assert.equal(li.subLabel, "Druckt nicht"); assert.ok(li.searchText.includes("Druckt nicht")); ok("Admin-Liste enthält Unterkategorie (Filter/Suche)");
+  r = await call(user, "GET", "/tickets/" + tid); assert.equal(r.data.ticket.triage, undefined); ok("Mama-Ansicht des Tickets ohne interne Eingrenzung");
+
+  for (const [name, bodyTri, cat] of [
+    ["unbekannte Unterkategorie", { ...tri, sub: "drucker.gibtsnicht" }, "drucker"],
+    ["Unterkategorie einer anderen Kategorie", { ...tri }, "iphone"],
+    ["steps kein Array", { ...tri, steps: "x" }, "drucker"],
+    ["zu viele Antworten (13)", { ...tri, steps: Array.from({ length: 13 }, () => ({ key: "a", a: "b" })) }, "drucker"],
+    ["zu lange Antwort", { ...tri, steps: [{ key: "a", a: "x".repeat(81) }] }, "drucker"],
+    ["zu lange Frage", { ...tri, steps: [{ key: "k".repeat(101), a: "b" }] }, "drucker"],
+    ["Zahl statt Text", { ...tri, steps: [{ key: 5, a: "b" }] }, "drucker"],
+    ["leerer Text", { ...tri, steps: [{ key: "  ", a: "b" }] }, "drucker"],
+    ["zu viele Tipps", { ...tri, tips: Array.from({ length: 9 }, () => ({ title: "t" })) }, "drucker"],
+    ["zu lange Vermutung", { ...tri, guess: "g".repeat(241) }, "drucker"],
+    ["urgent als Text", { ...tri, urgent: "ja" }, "drucker"],
+    ["triage als Text", "hallo", "drucker"],
+    ["triage als Array", [], "drucker"],
+  ]) { r = await mk(cat, bodyTri); assert.equal(r.status, 400, name + " -> " + r.status); }
+  ok("ungültige Eingrenzungsdaten werden abgelehnt (13 Fälle: Typ, Länge, Anzahl, falsche Kategorie)");
+
+  r = await mk("sonstiges", { sub: "sonstiges.verdacht", steps: [{ key: "Geklickt", a: "Ja" }], tips: [], guess: "Betrug", urgent: true }); assert.equal(r.status, 201); created.push(r.data.ticket.id);
+  r = await call(admin, "GET", "/tickets/" + r.data.ticket.id); assert.equal(r.data.ticket.priority, "hoch"); ok("dringende Eingrenzung setzt Priorität 'Hoch'");
+
+  r = await mk("drucker", { ...tri, steps: [{ key: "Test", a: "<img src=x onerror=alert(1)>" }] }); assert.equal(r.status, 201); created.push(r.data.ticket.id);
+  r = await call(admin, "GET", "/tickets/" + r.data.ticket.id); assert.equal(r.data.ticket.triage.steps[0].a, "<img src=x onerror=alert(1)>"); ok("HTML in Eingrenzung bleibt Text (Anzeige per textContent, siehe E2E-Test)");
+
+  r = await mk("wlan", undefined); assert.equal(r.status, 201); created.push(r.data.ticket.id);
+  r = await call(admin, "GET", "/tickets"); const old = r.data.tickets.find((t) => t.id === r.data.tickets.at(-1).id && !t.sub) || r.data.tickets.find((t) => created.includes(t.id) && !t.sub);
+  assert.ok(old && old.sub === null); r = await call(admin, "GET", "/tickets/" + old.id); assert.equal(r.status, 200); assert.equal(r.data.ticket.triage, undefined); ok("Ticket ohne Eingrenzung funktioniert weiter");
+
+  r = await call(anon, "POST", "/triage/solved", { sub: "drucker.nicht" }); assert.equal(r.status, 401);
+  r = await call(admin, "POST", "/triage/solved", { sub: "drucker.nicht" }); assert.equal(r.status, 403);
+  r = await call(user, "POST", "/triage/solved", { sub: "kaputt" }); assert.equal(r.status, 400);
+  r = await call(user, "POST", "/triage/solved", { sub: "drucker.nicht", tip: "Neustart" }); assert.equal(r.status, 200);
+  r = await call(admin, "GET", "/settings"); assert.equal(r.data.stats.solvedTotal, solvedBefore + 1); assert.ok(r.data.stats.bySub.find((x) => x.sub === "drucker.nicht" && x.label === "Drucker › Druckt nicht"));
+  r = await call(admin, "GET", "/tickets"); assert.ok(!r.data.tickets.some((t) => !created.includes(t.id) && t.id > created[0]), "kein Ticket durch 'selbst gelöst'");
+  ok("'Selbst gelöst' zählt still (nur Mama darf, kein Ticket, Statistik für Admin)");
+  for (const id of created) { r = await call(admin, "DELETE", "/tickets/" + id); assert.equal(r.status, 200); }
+  ok("Triage-Test-Tickets gelöscht");
+}
+
 // Rate-Limit: 5 falsche PINs, dann gesperrt (nur lokal ausführen)
 if (process.env.TEST_RATELIMIT !== "0") {
   let last;

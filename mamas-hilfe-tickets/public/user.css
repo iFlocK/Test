@@ -58,3 +58,35 @@ textarea.big:focus, input.big:focus { border-color: var(--primary); outline: non
 .badge { white-space: normal; text-align: left; line-height: 1.25; padding: .3em .8em; }
 h1.ticket-title { font-size: 1.3rem; margin: .5rem 0 .5rem; overflow-wrap: anywhere; }
 .topbar .back { flex: none; }
+
+/* Eingrenzungs-Assistent */
+.tile-link { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3rem; text-align: center; min-height: 128px; padding: .6rem; border: 3px solid var(--border); border-radius: 18px; background: var(--card); font-weight: 700; font-size: 1.1rem; color: var(--text); text-decoration: none; }
+.tile-link .ico { font-size: 2.4rem; line-height: 1; }
+.tile-link:active, .sub-link:active { background: var(--soft); border-color: var(--primary); }
+.tiles > .tile-link:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.sub-list { display: flex; flex-direction: column; gap: .75rem; }
+.sub-link { display: flex; align-items: center; gap: .9rem; min-height: 76px; padding: .7rem 1rem; border: 3px solid var(--border); border-radius: 18px; background: var(--card); font-weight: 700; font-size: 1.15rem; color: var(--text); text-decoration: none; }
+.sub-link .ico { font-size: 2rem; flex: none; }
+.wiz-step { color: var(--muted); font-size: .9rem; margin: .2rem 0 .4rem; }
+.wiz-q { font-size: 1.5rem; margin: .2rem 0 .6rem; }
+.wiz-text { font-size: 1.15rem; }
+.wiz-hint { font-size: 1rem; }
+.opts { display: flex; flex-direction: column; gap: .75rem; margin-top: 1rem; }
+.opts.two { flex-direction: row; }
+.opts.two .opt { flex: 1; }
+.opt { min-height: 76px; font-size: 1.25rem; border: 3px solid var(--primary); border-radius: 18px; background: var(--card); color: var(--primary); font-weight: 800; cursor: pointer; padding: .6rem 1rem; text-align: center; touch-action: manipulation; }
+.opt:active { background: var(--soft); }
+.opt.good { border-color: var(--st-done); color: var(--st-done); background: var(--st-done-bg); }
+.opt.skip { border-style: dashed; border-color: var(--border); color: var(--muted); font-weight: 600; min-height: 60px; font-size: 1.1rem; }
+.wiz-nav { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin: 1.6rem 0 0; flex-wrap: wrap; }
+.linkbtn { background: none; border: 0; color: var(--primary); text-decoration: underline; font-size: 1rem; padding: .7em .3em; cursor: pointer; }
+.tip-label { font-weight: 800; margin: .4rem 0; }
+.tip-card { background: var(--card); border: 3px solid var(--st-work); border-radius: 18px; padding: .9rem 1.1rem; }
+.tip-card ol { padding-left: 1.3rem; margin: .4rem 0 .2rem; font-size: 1.1rem; }
+.tip-card li { margin-bottom: .55rem; }
+.recap { background: var(--card); border: 2px solid var(--border); border-radius: 14px; padding: .6rem 1rem; margin-bottom: 1rem; }
+.recap summary { cursor: pointer; font-weight: 700; padding: .4rem 0; }
+.recap ul { margin: .3rem 0; padding-left: 1.2rem; }
+.chosen { display: flex; align-items: center; gap: .6rem; font-weight: 800; font-size: 1.2rem; background: var(--soft); border-radius: 14px; padding: .7rem 1rem; margin-bottom: 1rem; }
+@media (min-width: 700px) { .opts.two .opt { max-width: 320px; } }
+h2.section.first { margin-top: .6rem; }

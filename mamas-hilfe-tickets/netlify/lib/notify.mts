@@ -108,7 +108,7 @@ export async function notify(origin: string, ev: Ev): Promise<void> {
 
     if (ev.kind === "new-ticket" || ev.kind === "user-reply" || ev.kind === "user-resolved") {
       const title =
-        ev.kind === "new-ticket" ? `Neues Ticket ${num}: ${cat}` : ev.kind === "user-reply" ? `Neue Antwort zu ${num}` : `${num} wurde als erledigt markiert`;
+        ev.kind === "new-ticket" ? `${t.triage?.urgent ? "DRINGEND – " : ""}Neues Ticket ${num}: ${cat}${t.triage?.subLabel ? " › " + t.triage.subLabel : ""}` : ev.kind === "user-reply" ? `Neue Antwort zu ${num}` : `${num} wurde als erledigt markiert`;
       const body =
         ev.kind === "new-ticket" ? t.description : ev.kind === "user-reply" ? ev.text || "(nur Bilder)" : `${who} hat das Problem selbst als erledigt markiert.`;
       const jobs: Promise<unknown>[] = [];
@@ -117,7 +117,7 @@ export async function notify(origin: string, ev: Ev): Promise<void> {
           sendMail({
             to: s.adminEmail,
             subject: `${title} – ${clip(t.title, 60)}`,
-            text: `${title}\n\n${clip(body, 1200)}`,
+            text: `${title}\n\n${clip(body, 1200)}${t.triage?.summary ? `\n\nEingrenzung: ${t.triage.summary}` : ""}`,
             link: { url: adminLink, label: "Ticket öffnen" },
           })
         );

@@ -10,13 +10,16 @@ Live: https://mamas-hilfe-tickets.netlify.app (Mama) · https://mamas-hilfe-tick
 public/                 statisches Frontend (Vanilla JS, ohne Build-Schritt)
   index.html, app.js    Ansicht für Mama
   admin/                Verwaltung (index.html, admin.js, manifest)
+  triage.js             Assistent (generischer Renderer der Entscheidungsbäume)
+  triage-data.js        die Entscheidungsbäume (reine Daten, siehe unten)
   common.js             API, Bild-Verkleinerung, Vorschau, Lightbox
   sw.js                 Service Worker (App-Hülle offline, Push)
   hilfe.html            Anleitung "App installieren"
 netlify/functions/api.mts   gesamte API unter /api/*
+netlify/lib/triage.mts      Prüfung/Zusammenfassung der Eingrenzung, Statistik "selbst gelöst"
 netlify/lib/                Sicherheit (JWT/Cookies), Blobs-Zugriff, Rate-Limit, E-Mail + Push
 tools/                  make-icons.mjs (Icons), dev-server.mjs (lokaler Test ohne Netlify-CLI)
-test/                   api.test.mjs (API-Tests), e2e.mjs (Playwright + Screenshots)
+test/                   api.test.mjs, triage.test.mjs (Baum-Prüfung), e2e.mjs, e2e-assistent.mjs (Playwright + Screenshots)
 ```
 
 Daten liegen in Netlify Blobs (Stores `tickets`, `images`, `settings`, `push`, `ratelimit`). Bilder werden nur über die API mit gültiger Sitzung ausgeliefert.
@@ -56,6 +59,29 @@ Mama: „Neues Problem melden“ → Kachel wählen → beschreiben → Fotos (K
 
 Admin: Übersicht mit Zählern (anklickbar), Filter (Status, Gerät, Priorität), Suche, Sortierung. Im Ticket: Status/Priorität ändern, antworten (mit Bildern), „Als erledigt markieren“ (optional mit Abschlusskommentar), wieder öffnen, löschen.
 
+## Eingrenzungs-Assistent
+
+Mama wählt Gerät (Kategorie), dann eine Unterkategorie (z. B. Drucker › „Druckt nicht“), beantwortet 2 bis 5 einfache Fragen (je ein Bildschirm, immer mit „Zurück“ und „Weiß ich nicht“) und bekommt ggf. einen Tipp. „Hat geholfen“ beendet den Ablauf ohne Ticket (nur ein stiller Zähler „selbst gelöst“, sichtbar in den Admin-Einstellungen). „Hat nicht geholfen“ führt zum Ticket mit vorausgefüllter Beschreibung; Mama kann ergänzen und Bilder anhängen. „Ich schreibe es lieber selbst“ überspringt den Assistenten jederzeit.
+
+Das Ticket speichert `triage` strukturiert: `{sub, steps:[{key,a}], tips:[{title,result}], guess, urgent}`. Der Admin sieht oben im Ticket den Block „Eingrenzung“ (Lesetext, Liste, Vermutung); Unterkategorie in Liste, Filter und Suche. Alte Tickets ohne `triage` funktionieren unverändert. Die API prüft Typen und Längen und verwirft unbekannte Unterkategorien; Anzeige immer als Text (kein HTML).
+
+**Format von `public/triage-data.js`** (ES-Modul, wird von Browser und Server importiert):
+
+```js
+export default { version: 1, categories: { drucker: { subs: [
+  { id: "drucker.nicht", label: "Druckt nicht", icon: "🖨️", start: "a",
+    nodes: {
+      a:  { type: "q", key: "Drucker ist an", text: "Ist der Drucker eingeschaltet?",
+            hint: "optional", options: [["Ja","b"],["Nein","t1"]], skip: "b" },
+      t1: { type: "tip", title: "Einschalten", steps: ["Schritt 1", "Schritt 2"], next: "p" },
+      p:  { type: "photo", text: "Gibt es eine Meldung? Mach ein Foto.", next: "e" },
+      e:  { type: "end", guess: "Vermutung für den Admin", urgent: false } } } ] } } };
+```
+
+Knotentypen: `q` (Frage, 2 bis 4 Antworten, „Weiß ich nicht“ kommt automatisch und springt zu `skip`), `tip` (nummerierte Schritte, „Hat geholfen“ beendet, sonst weiter zu `next`), `photo` (Foto-/Screenshot-Schritt), `end` (Ziel: Ticketformular; `urgent: true` setzt Priorität „Hoch“). Unterkategorie-IDs: `<kategorie>.<name>`. Der Baum lässt sich ohne Code ändern; `node test/triage.test.mjs` prüft Verweise, Zyklen, unerreichbare Knoten und 2 bis 5 Fragen je Pfad. Nach Änderungen die Cache-Version in `public/sw.js` erhöhen.
+
+API: `POST /api/triage/solved` (nur Mama, `{sub}`) zählt „selbst gelöst“.
+
 ## Lokal testen (ohne Netlify-CLI)
 
 ```
@@ -63,6 +89,7 @@ npm install
 node tools/dev-server.mjs                      # http://localhost:8888, Testwerte für Passwort/PIN/Token
 BASE=http://localhost:8888 node test/api.test.mjs
 BASE=http://localhost:8888 node test/e2e.mjs   # Playwright, Screenshots nach test/shots/
+node test/triage.test.mjs; node test/e2e-assistent.mjs
 ```
 
 Die Test-Skripte lesen `USER_TOKEN`, `USER_PIN`, `ADMIN_PASSWORD` aus der Umgebung. Der Entwicklungsserver ersetzt nur lokal die Netlify-CLI (Blobs-Server + Function in einem Prozess).

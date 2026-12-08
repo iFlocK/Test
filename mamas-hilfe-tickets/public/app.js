@@ -1,4 +1,5 @@
 import { $, h, clear, api, setAuthHandler, toast, fmtWhen, CATEGORIES, imagePicker, thumbsFor, registerSW, poll, watchOnline } from "/common.js";
+import { loadTree, findSub, createWizard } from "/triage.js";
 
 const app = $("#app");
 const TOKEN_KEY = "mh_token";
@@ -138,20 +139,82 @@ async function homeView() {
   stopPoll = poll(load, 30000);
 }
 
-// ------------------------------------------------------------ Neues Problem
-function newView() {
+// ------------------------------------------------------------ Neues Problem: Kategorie -> Unterkategorie -> Fragen
+function categoryView() {
   stopAll();
   clear(app);
-  let category = "";
-  const picker = imagePicker({ label: "📷 Foto oder Bildschirmfoto hinzufügen" });
+  app.append(
+    h("div", { class: "topbar" }, h("a", { class: "btn back", href: "#" }, "← Zurück"), h("h1", null, "Neues Problem")),
+    h("h2", { class: "section first" }, "Wo ist das Problem?"),
+    h("div", { class: "tiles" }, Object.entries(CATEGORIES).map(([key, c]) =>
+      h("a", { class: "tile-link", href: `#new/${key}` }, h("span", { class: "ico", "aria-hidden": "true" }, c.icon), c.label))),
+    h("div", { class: "wiz-nav" }, h("span"), h("a", { class: "linkbtn", href: "#write" }, "Ich schreibe es lieber selbst")));
+}
+
+async function subView(cat) {
+  stopAll();
+  const c = CATEGORIES[cat];
+  if (!c) { location.hash = "#new"; return; }
+  const tree = await loadTree();
+  const subs = tree.categories[cat]?.subs || [];
+  clear(app);
+  app.append(
+    h("div", { class: "topbar" }, h("a", { class: "btn back", href: "#new" }, "← Zurück"), h("h1", null, `${c.icon} ${c.label}`)),
+    h("h2", { class: "section first" }, "Was passt am besten?"),
+    h("div", { class: "sub-list" }, subs.map((s) => h("a", { class: "sub-link", href: `#new/${s.id}` }, h("span", { class: "ico", "aria-hidden": "true" }, s.icon), s.label))),
+    h("div", { class: "wiz-nav" }, h("span"), h("a", { class: "linkbtn", href: `#write/${cat}` }, "Ich schreibe es lieber selbst")));
+}
+
+async function wizardView(subId) {
+  stopAll();
+  const tree = await loadTree();
+  const found = findSub(tree, subId);
+  if (!found) { location.hash = "#new"; return; }
+  const { cat, sub } = found;
+  const picker = imagePicker({ label: "📷 Foto hinzufügen" });
   activePicker = picker;
+  const mount = h("div");
+  clear(app);
+  app.append(mount);
+  const wiz = createWizard({
+    sub, picker, mount,
+    onBack: () => { location.hash = `#new/${cat}`; },
+    onSkip: () => { location.hash = `#write/${cat}`; },
+    onSolved: async ({ tip }) => {
+      api("/triage/solved", { method: "POST", body: { sub: sub.id, tip } }).catch(() => {}); // stille Statistik
+      clear(app);
+      stopAll();
+      app.append(h("div", { class: "card success" }, h("div", { class: "check", "aria-hidden": "true" }, "🎉"), h("h1", null, "Prima, das freut mich!"),
+        h("p", null, "Schön, dass es geklappt hat. Du musst nichts weiter tun."), h("p", { class: "muted" }, "Wenn das Problem wiederkommt, melde dich einfach noch einmal."),
+        h("a", { class: "btn primary huge", href: "#" }, "Zur Startseite")));
+    },
+    onFinish: (triage) => {
+      ticketForm({ category: cat, sub, triage, picker, onBack: () => { clear(app); app.append(mount); wiz.undoLast(); } });
+    },
+  });
+  wiz.show();
+}
+
+// Formular zum Absenden. Ohne triage = freies Schreiben (mit Kachelauswahl), mit triage = vorausgefüllt nach dem Assistenten.
+function ticketForm({ category: presetCat = "", sub = null, triage = null, picker = null, onBack, backHref = "#new" }) {
+  clear(app);
+  let category = presetCat;
+  picker = picker || imagePicker({ label: "📷 Foto oder Bildschirmfoto hinzufügen" });
+  if (activePicker !== picker) { activePicker?.destroy(); }
+  activePicker = picker;
+  const c = CATEGORIES[presetCat];
   const err = h("div", { class: "error-box", role: "alert", hidden: true });
-  const text = h("textarea", { class: "big", id: "desc", maxLength: 4000, placeholder: "Zum Beispiel: Mein Handy findet das WLAN nicht mehr.", "aria-describedby": "desc-hint" });
+  const text = h("textarea", { class: "big", id: "desc", maxLength: 4000,
+    placeholder: triage ? "Hier kannst du noch etwas dazuschreiben …" : "Zum Beispiel: Mein Handy findet das WLAN nicht mehr.", "aria-describedby": "desc-hint" });
+  if (triage) { text.value = `${c.label}: ${sub.label}.\n\n`; }
   const send = h("button", { class: "btn primary big", type: "submit" }, "Abschicken ✉️");
   const tiles = h("div", { class: "tiles", role: "radiogroup", "aria-label": "Wo ist das Problem?" },
-    Object.entries(CATEGORIES).map(([key, c]) => h("label", { class: "tile" },
-      h("input", { type: "radio", name: "cat", value: key, onchange: () => { category = key; } }),
-      h("span", { class: "face" }, h("span", { class: "ico", "aria-hidden": "true" }, c.icon), c.label))));
+    Object.entries(CATEGORIES).map(([key, cc]) => h("label", { class: "tile" },
+      h("input", { type: "radio", name: "cat", value: key, checked: key === presetCat, onchange: () => { category = key; } }),
+      h("span", { class: "face" }, h("span", { class: "ico", "aria-hidden": "true" }, cc.icon), cc.label))));
+
+  const recap = triage ? h("details", { class: "recap" }, h("summary", null, "Das habe ich mir gemerkt"),
+    h("ul", null, [h("li", null, `${c.label}: ${sub.label}`), ...triage.steps.map((s) => h("li", null, `${s.key}: ${s.a}`)), ...triage.tips.map((t) => h("li", null, `Tipp „${t.title}“: hat nicht geholfen`))])) : null;
 
   const form = h("form", { novalidate: true, onsubmit: async (e) => {
     e.preventDefault();
@@ -162,7 +225,9 @@ function newView() {
     send.disabled = true; send.textContent = "Wird gesendet …";
     try {
       const images = await picker.uploadAll();
-      const { ticket } = await api("/tickets", { method: "POST", body: { category, description: desc, images } });
+      const body = { category, description: desc, images };
+      if (triage) body.triage = triage;
+      const { ticket } = await api("/tickets", { method: "POST", body });
       toast("Gesendet ✅ Danke!");
       sessionStorage.setItem("mh_sent", ticket.id);
       location.hash = `#ticket=${ticket.id}`;
@@ -170,17 +235,22 @@ function newView() {
       err.textContent = ex.message; err.hidden = false; send.disabled = false; send.textContent = "Abschicken ✉️";
     }
   } },
-    h("fieldset", null, h("legend", null, "1. Wo ist das Problem?"), tiles),
-    h("fieldset", null, h("legend", null, h("label", { for: "desc" }, "2. Was ist passiert?")), text,
-      h("div", { class: "hint", id: "desc-hint" }, "Schreib einfach in eigenen Worten. Du kannst auch das Mikrofon auf der Tastatur benutzen und sprechen.")),
-    h("fieldset", null, h("legend", null, "3. Foto (wenn du magst)"), picker.el,
+    triage
+      ? [h("div", { class: "chosen" }, h("span", { "aria-hidden": "true" }, c.icon), `${c.label}: ${sub.label}`), recap]
+      : h("fieldset", null, h("legend", null, "1. Wo ist das Problem?"), tiles),
+    h("fieldset", null, h("legend", null, h("label", { for: "desc" }, triage ? "Möchtest du noch etwas dazuschreiben?" : "2. Was ist passiert?")), text,
+      h("div", { class: "hint", id: "desc-hint" }, triage ? "Du kannst den Text unten ergänzen oder einfach gleich abschicken." : "Schreib einfach in eigenen Worten. Du kannst auch das Mikrofon auf der Tastatur benutzen und sprechen.")),
+    h("fieldset", null, h("legend", null, triage ? "Fotos (wenn du magst)" : "3. Foto (wenn du magst)"), picker.el,
       h("div", { class: "hint" }, "Zum Beispiel ein Foto vom Bildschirm oder von einer Fehlermeldung.")),
     err, send
   );
   app.append(
-    h("div", { class: "topbar" }, h("a", { class: "btn back", href: "#" }, "← Zurück"), h("h1", null, "Neues Problem")),
+    h("div", { class: "topbar" },
+      onBack ? h("button", { class: "btn back", type: "button", onclick: onBack }, "← Zurück") : h("a", { class: "btn back", href: backHref }, "← Zurück"),
+      h("h1", null, triage ? "Fast fertig" : "Neues Problem")),
     form
   );
+  window.scrollTo(0, 0);
 }
 
 // ------------------------------------------------------------ Meldung ansehen
@@ -269,7 +339,13 @@ async function route() {
   const hash = location.hash || "#";
   window.scrollTo(0, 0);
   try {
-    if (hash === "#new") return newView();
+    if (hash === "#new") return categoryView();
+    let m2 = /^#new\/([a-z]+)$/.exec(hash);
+    if (m2) return await subView(m2[1]);
+    m2 = /^#new\/([a-z]+\.[a-z0-9-]+)$/.exec(hash);
+    if (m2) return await wizardView(m2[1]);
+    m2 = /^#write(?:\/([a-z]+))?$/.exec(hash);
+    if (m2) return ticketForm({ category: CATEGORIES[m2[1]] ? m2[1] : "", backHref: m2[1] ? `#new/${m2[1]}` : "#new" });
     const m = /^#ticket=(\d+)$/.exec(hash);
     if (m) return await ticketView(m[1]);
     return await homeView();

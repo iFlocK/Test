@@ -8,6 +8,7 @@ import {
   imagesStore, settingsStore, pushStore, getSettings, DEFAULT_SETTINGS,
 } from "../lib/store.mts";
 import { assertNotLimited, registerFailure, clearFailures } from "../lib/ratelimit.mts";
+import { validateTriage, bumpSolved, readStats, findSub as findSubId } from "../lib/triage.mts";
 import { notify, sendMail, sendPushToAdmin, pushConfigured, subKey } from "../lib/notify.mts";
 
 const ADMIN_TTL = 60 * 60 * 24 * 30;
@@ -71,11 +72,13 @@ function summarize(t: any, role: Exclude<Role, null>) {
     lastAuthor: lastMsg ? lastMsg.author : "user",
     snippet: (lastMsg?.text || t.description || "").slice(0, 140),
     firstImage: t.images?.[0] || null,
+    sub: t.triage?.sub || null,
+    subLabel: t.triage?.subLabel || null,
   };
   if (role === "admin") {
     base.priority = t.priority;
     base.unread = !!t.unreadByAdmin;
-    base.searchText = [t.title, t.description, ...tl.filter((e) => e.type === "comment").map((e) => e.text)].join(" \n ").slice(0, 1500);
+    base.searchText = [t.title, t.description, ...tl.filter((e) => e.type === "comment").map((e) => e.text)].concat(t.triage ? [t.triage.subLabel, t.triage.summary] : []).join(" \n ").slice(0, 2500);
   } else {
     base.unread = !!t.unreadByUser;
   }
@@ -89,6 +92,7 @@ function viewTicket(t: any, role: Exclude<Role, null>) {
   out.unread = role === "admin" ? !!t.unreadByAdmin : !!t.unreadByUser;
   if (role === "user") {
     delete out.priority;
+    delete out.triage;
     out.timeline = (t.timeline || []).filter((e: any) => !(e.type === "event" && e.kind === "priority"));
   }
   return out;
@@ -152,12 +156,14 @@ async function createTicket(req: Request, origin: string, ctx: Context) {
   const description = cleanText(body.description, LIMITS.text, "Die Beschreibung");
   if (description.length < 3) throw new HttpError(400, "Bitte beschreibe kurz, was nicht funktioniert.");
   const images = await cleanImageIds(body.images);
+  const triage = body.triage == null ? null : validateTriage(category, body.triage);
   const number = await nextNumber();
   const firstLine = description.split("\n")[0];
   const title = firstLine.length > 70 ? firstLine.slice(0, 69).trimEnd() + "…" : firstLine;
   const t = {
     id: String(number), title, category, description, images,
-    status: "neu", priority: "normal",
+    status: "neu", priority: triage?.urgent ? "hoch" : "normal",
+    ...(triage ? { triage } : {}),
     createdAt: now(), updatedAt: now(),
     unreadByAdmin: true, unreadByUser: false, timeline: [] as any[],
   };
@@ -309,6 +315,7 @@ async function settingsView(origin: string) {
     settings: s,
     status: { emailConfigured: !!env("RESEND_API_KEY"), pushConfigured: pushConfigured(), mailFrom: env("MAIL_FROM") || "Meine Hilfe <onboarding@resend.dev>" },
     access: { link: token ? `${origin}/?t=${encodeURIComponent(token)}` : "", pin: env("USER_PIN") },
+    stats: await readStats(),
   };
 }
 
@@ -404,6 +411,15 @@ export default async (req: Request, ctx: Context): Promise<Response> => {
         return await removeTicket(id);
       }
       if (seg.length === 3 && seg[2] === "comments" && method === "POST") return await addComment(req, id, r, origin, ctxSafe);
+    }
+
+    if (path === "/triage/solved" && method === "POST") {
+      requireRole(role, "user");
+      const b = await readJson(req);
+      const subId = typeof b.sub === "string" ? b.sub : "";
+      if (!findSubId(subId)) throw new HttpError(400, "Unbekannte Unterkategorie.");
+      await bumpSolved(subId);
+      return json({ ok: true });
     }
 
     if (seg[0] === "images") {

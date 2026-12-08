@@ -62,7 +62,10 @@ assert.equal(await mama.evaluate(() => localStorage.getItem("mh_token")), TOKEN)
 await shot(mama, "01-mama-start-iphone");
 
 await mama.click("text=Neues Problem melden");
-await mama.waitForSelector("text=Wo ist das Problem?");
+await mama.waitForSelector("a.tile-link >> text=Drucker");
+await shot(mama, "02a-mama-kategorie-iphone", true);
+await mama.click("text=Ich schreibe es lieber selbst");
+await mama.waitForSelector("legend:has-text('Wo ist das Problem?')");
 await shot(mama, "02-mama-neu-leer-iphone", true);
 // Pflichtfeld-Hinweis
 await mama.click("text=Abschicken");
