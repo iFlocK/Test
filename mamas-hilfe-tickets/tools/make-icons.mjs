@@ -7,8 +7,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_PATH || "playwright");
 const dir = new URL("../public/icons/", import.meta.url).pathname;
 
 const sets = [
-  { svg: "icon.svg", prefix: "", bg: "#0a4fd6" },
-  { svg: "admin-icon.svg", prefix: "admin-", bg: "#0f172a" },
+  { svg: "icon.svg", prefix: "", bg: "#0a5cff" },
+  { svg: "admin-icon.svg", prefix: "admin-", bg: "#0b1220" },
 ];
 const browser = await chromium.launch();
 const page = await browser.newPage();

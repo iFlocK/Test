@@ -1,38 +1,59 @@
 import { $, h, clear, api, toast, fmtWhen, fmtFullDate, CATEGORIES, imagePicker, thumbsFor, registerSW, poll, watchOnline } from "/common.js";
+import { icon } from "/icons.js";
 
 const app = $("#app");
 const STATUS = { neu: "Neu", in_arbeit: "In Arbeit", wartet: "Wartet auf Rückmeldung", erledigt: "Erledigt" };
-const COUNTER_LABEL = { neu: "Offen (neu)", in_arbeit: "In Arbeit", wartet: "Wartet auf Rückmeldung", erledigt: "Erledigt" };
+const COLS = ["neu", "in_arbeit", "wartet", "erledigt"];
 const PRIO = { niedrig: "Niedrig", normal: "Normal", hoch: "Hoch", dringend: "Dringend" };
 const PRIO_RANK = { dringend: 3, hoch: 2, normal: 1, niedrig: 0 };
-const FILTER_KEY = "mh_admin_filters";
+const FRAUD_SUBS = new Set(["sonstiges.verdacht", "windows.meldung"]); // Betrugs-/Phishing-Unterkategorien
+const DONE_STEP = 5;
+const FILTER_KEY = "mh_admin_filters2";
 
 let cfg = { adminName: "", userName: "" };
 let stop = null;
 let picker = null;
 let tickets = [];
-let filters = { status: "aktiv", category: "", sub: "", priority: "", q: "", sort: "updated" };
-try { Object.assign(filters, JSON.parse(localStorage.getItem(FILTER_KEY) || "{}")); } catch { /* */ }
+let board = null; // { root, bodies, heads, tabs, drawn, ... } solange die Übersicht aktiv ist
+let drawerCtl = null;
+let doneShown = DONE_STEP;
+let activeCol = 0;
+let filters = { category: "", sub: "", priority: "", q: "", sort: "updated" };
+try { const f = JSON.parse(localStorage.getItem(FILTER_KEY) || "{}"); for (const k of Object.keys(filters)) if (typeof f[k] === "string") filters[k] = f[k]; } catch { /* */ }
 const saveFilters = () => { try { localStorage.setItem(FILTER_KEY, JSON.stringify(filters)); } catch { /* */ } };
 
 const badge = (s) => h("span", { class: "badge s-" + s }, STATUS[s] || s);
-const prio = (p) => h("span", { class: "prio p-" + p }, PRIO[p] || p);
-const catLabel = (c) => { const x = CATEGORIES[c]; return x ? `${x.icon} ${x.label}` : c; };
+const catIcon = (c) => icon((CATEGORIES[c] || CATEGORIES.sonstiges).ico);
+const catLabel = (c) => CATEGORIES[c]?.label || c;
 const catSub = (t) => (t.subLabel ? `${catLabel(t.category)} › ${t.subLabel}` : catLabel(t.category));
+const isFraud = (t) => FRAUD_SUBS.has(t.sub) && PRIO_RANK[t.priority] >= 2;
+
+function ageText(iso) {
+  const min = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  if (min < 1) return "gerade eben";
+  if (min < 60) return `vor ${min} Min.`;
+  const hr = Math.round(min / 60);
+  if (hr < 24) return `vor ${hr} Std.`;
+  const d = Math.round(hr / 24);
+  if (d < 14) return `vor ${d} ${d === 1 ? "Tag" : "Tagen"}`;
+  return fmtFullDate(iso).slice(0, 10);
+}
 
 function cleanup() {
   if (stop) { stop(); stop = null; }
   if (picker) { picker.destroy(); picker = null; }
+  if (drawerCtl) { drawerCtl.destroy(); drawerCtl = null; }
+  closeMenu();
 }
 
 // ------------------------------------------------------------ Login
 function loginView(msg) {
-  cleanup();
+  cleanup(); board = null;
   clear(app);
   const pw = h("input", { class: "field", type: "password", autocomplete: "current-password", required: true, id: "pw", "aria-label": "Passwort" });
   const err = h("div", { class: "error-box", role: "alert", hidden: !msg }, msg || "");
   const btn = h("button", { class: "btn primary", type: "submit" }, "Anmelden");
-  app.append(h("div", { class: "login card" }, h("h1", null, "Tickets – Verwaltung"),
+  app.append(h("div", { class: "login card" }, h("div", { class: "logo", "aria-hidden": "true" }, icon("gear")), h("h1", null, "Tickets – Verwaltung"),
     h("form", { onsubmit: async (e) => {
       e.preventDefault(); err.hidden = true; btn.disabled = true;
       try { cfg = await api("/session", { method: "POST", body: { password: pw.value } }); route(); } catch (ex) { err.textContent = ex.message; err.hidden = false; btn.disabled = false; pw.select(); }
@@ -42,20 +63,19 @@ function loginView(msg) {
 
 function header(extra) {
   return h("header", { class: "top" },
-    h("h1", null, h("a", { href: "#/", class: "title-link" }, "🎫 Tickets")),
-    h("nav", null, extra, h("a", { class: "btn small", href: "#/settings" }, "⚙️ Einstellungen")));
+    h("h1", null, h("a", { href: "#/", class: "title-link" }, icon("message"), "Tickets")),
+    h("nav", null, extra, h("a", { class: "btn small line", href: "#/settings" }, icon("gear"), "Einstellungen")));
 }
+const backBtn = () => h("a", { class: "btn small line", href: "#/" }, icon("chevL"), "Übersicht");
 
-// ------------------------------------------------------------ Liste
+// ------------------------------------------------------------ Filter & Sortierung
 function applyFilters(list) {
   const q = filters.q.trim().toLowerCase().replace(/^#/, "");
-  let out = list.filter((t) => {
-    if (filters.status === "aktiv" && t.status === "erledigt") return false;
-    if (filters.status && filters.status !== "aktiv" && filters.status !== "alle" && t.status !== filters.status) return false;
+  const out = list.filter((t) => {
     if (filters.category && t.category !== filters.category) return false;
     if (filters.sub && t.sub !== filters.sub) return false;
     if (filters.priority && t.priority !== filters.priority) return false;
-    if (q && !(String(t.id) === q || t.searchText.toLowerCase().includes(q) || (CATEGORIES[t.category]?.label || "").toLowerCase().includes(q))) return false;
+    if (q && !(String(t.id) === q || t.searchText.toLowerCase().includes(q) || catLabel(t.category).toLowerCase().includes(q))) return false;
     return true;
   });
   const by = {
@@ -63,75 +83,262 @@ function applyFilters(list) {
     newest: (a, b) => b.createdAt.localeCompare(a.createdAt),
     oldest: (a, b) => a.createdAt.localeCompare(b.createdAt),
     priority: (a, b) => PRIO_RANK[b.priority] - PRIO_RANK[a.priority] || (a.updatedAt < b.updatedAt ? 1 : -1),
-  }[filters.sort] || ((a, b) => 0);
+  }[filters.sort] || (() => 0);
   return out.sort(by);
 }
 
-async function listView() {
-  cleanup();
-  clear(app);
-  const counters = h("section", { class: "counters", "aria-label": "Übersicht" });
-  const rows = h("div", { class: "rows", role: "list" });
-  const sel = (key, label, opts) => h("label", null, label, h("select", { class: "field", onchange: (e) => { filters[key] = e.target.value; saveFilters(); drawRows(); drawCounters(); } },
+// ------------------------------------------------------------ Verschieben-Menü (Tastatur und Touch)
+let menuEl = null;
+let menuCleanup = null;
+function closeMenu(restoreFocus = false) {
+  if (!menuEl) return;
+  const trigger = menuEl._trigger;
+  menuEl.remove(); menuEl = null;
+  if (menuCleanup) { menuCleanup(); menuCleanup = null; }
+  if (trigger) { trigger.setAttribute("aria-expanded", "false"); if (restoreFocus) trigger.focus(); }
+}
+function openMenu(trigger, t) {
+  closeMenu();
+  const items = COLS.filter((s) => s !== t.status).map((s) =>
+    h("button", { type: "button", role: "menuitem", class: "menu-item s-" + s, onclick: () => { closeMenu(true); moveTicket(t.id, s); } }, h("span", { class: "dot" }), STATUS[s]));
+  const el = h("div", { class: "menu", role: "menu", "aria-label": "Verschieben nach …" }, h("div", { class: "menu-title", "aria-hidden": "true" }, "Verschieben nach …"), items);
+  el._trigger = trigger;
+  document.body.append(el);
+  menuEl = el;
+  trigger.setAttribute("aria-expanded", "true");
+  const r = trigger.getBoundingClientRect();
+  if (window.innerWidth >= 900) {
+    el.style.top = Math.min(r.bottom + 6, window.innerHeight - el.offsetHeight - 8) + "px";
+    el.style.left = Math.max(8, Math.min(r.right - el.offsetWidth, window.innerWidth - el.offsetWidth - 8)) + "px";
+  } else el.classList.add("sheet");
+  const onDown = (e) => { if (!el.contains(e.target) && e.target !== trigger && !trigger.contains(e.target)) closeMenu(); };
+  const onKey = (e) => {
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeMenu(true); return; }
+    const btns = [...el.querySelectorAll("button")];
+    const i = btns.indexOf(document.activeElement);
+    if (e.key === "ArrowDown") { e.preventDefault(); btns[(i + 1) % btns.length].focus(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); btns[(i - 1 + btns.length) % btns.length].focus(); }
+    else if (e.key === "Tab") closeMenu();
+  };
+  document.addEventListener("pointerdown", onDown, true);
+  document.addEventListener("keydown", onKey, true);
+  menuCleanup = () => { document.removeEventListener("pointerdown", onDown, true); document.removeEventListener("keydown", onKey, true); };
+  items[0].focus();
+}
+
+// Statuswechsel über dieselbe API wie bisher (PATCH /tickets/:id). Optimistisch, bei Fehler zurückgesetzt.
+async function moveTicket(id, status) {
+  const t = tickets.find((x) => String(x.id) === String(id));
+  if (!t || t.status === status) return;
+  const prev = { status: t.status, updatedAt: t.updatedAt };
+  t.status = status; t.updatedAt = new Date().toISOString();
+  if (status === "erledigt") doneShown = Math.max(doneShown, DONE_STEP);
+  drawBoard();
+  try {
+    const r = (await api("/tickets/" + t.id, { method: "PATCH", body: { status } })).ticket;
+    Object.assign(t, { status: r.status, updatedAt: r.updatedAt, priority: r.priority });
+    toast(`#${t.id} nach „${STATUS[status]}“ verschoben`);
+    drawBoard();
+    drawerCtl?.refreshIf(t.id);
+  } catch (e) {
+    Object.assign(t, prev);
+    toast(e.message, true);
+    drawBoard();
+  }
+}
+
+// ------------------------------------------------------------ Board (Kanban)
+function cardEl(t) {
+  const fraud = isFraud(t);
+  const chips = [];
+  if (fraud) chips.push(h("span", { class: "chip fraud" }, icon("shield"), "Betrugsverdacht"));
+  if (t.priority === "dringend") chips.push(h("span", { class: "chip p-dringend" }, icon("alert"), "Dringend"));
+  else if (t.priority === "hoch") chips.push(h("span", { class: "chip p-hoch" }, icon("alert"), "Hoch"));
+  else if (t.priority === "niedrig") chips.push(h("span", { class: "chip p-niedrig" }, "Niedrig"));
+  if (t.unread) chips.push(h("span", { class: "chip unread-chip" }, icon("message"), "Neue Antwort von Mama"));
+  const more = h("button", { type: "button", class: "btn icon-only ghost kc-more", "aria-label": "Verschieben nach …", "aria-haspopup": "menu", "aria-expanded": "false", title: "Verschieben nach …",
+    onclick: (e) => { e.stopPropagation(); menuEl && menuEl._trigger === e.currentTarget ? closeMenu() : openMenu(e.currentTarget, t); } }, icon("dots"));
+  const card = h("article", { class: "kcard" + (t.unread ? " unread" : "") + (fraud ? " fraud" : "") + (t.priority === "dringend" ? " urgent" : t.priority === "hoch" ? " high" : ""), draggable: true, "data-id": String(t.id), "data-status": t.status },
+    h("div", { class: "kc-top" }, h("span", { class: "kc-num" }, "#" + t.id), h("span", { class: "kc-cat" }, catIcon(t.category), catLabel(t.category)), more),
+    h("a", { class: "kc-title", href: `#/t/${t.id}`, draggable: false }, t.title),
+    t.subLabel ? h("div", { class: "kc-sub" }, t.subLabel) : null,
+    chips.length ? h("div", { class: "kc-chips" }, chips) : null,
+    h("div", { class: "kc-foot", title: `Zuletzt aktualisiert ${fmtFullDate(t.updatedAt)} · gemeldet ${fmtFullDate(t.createdAt)}` }, icon("clock"), `Aktualisiert ${ageText(t.updatedAt)}`));
+  card.addEventListener("dragstart", (e) => {
+    closeMenu();
+    e.dataTransfer.setData("text/plain", String(t.id));
+    e.dataTransfer.effectAllowed = "move";
+    card.classList.add("dragging");
+    board?.root.classList.add("dragging");
+  });
+  card.addEventListener("dragend", () => { card.classList.remove("dragging"); board?.root.classList.remove("dragging"); board?.cols.forEach((c) => c.classList.remove("over")); });
+  return card;
+}
+
+function drawBoard() {
+  if (!board) return;
+  const list = applyFilters(tickets);
+  COLS.forEach((s, i) => {
+    const items = list.filter((t) => t.status === s);
+    board.counts[i].textContent = String(items.length);
+    board.tabCounts[i].textContent = String(items.length);
+    const body = board.bodies[i];
+    clear(body);
+    let shown = items;
+    if (s === "erledigt") shown = items.slice(0, doneShown);
+    if (!shown.length) body.append(h("div", { class: "col-empty" }, tickets.length && !items.length && list.length !== tickets.length ? "Keine Treffer" : s === "erledigt" ? "Noch nichts erledigt" : "Hier ist nichts offen"));
+    shown.forEach((t) => body.append(cardEl(t)));
+    if (s === "erledigt" && items.length > shown.length) {
+      body.append(h("button", { type: "button", class: "btn small line more-btn", onclick: () => { doneShown += 10; drawBoard(); } }, `Mehr anzeigen (${items.length - shown.length} weitere)`));
+    }
+  });
+  const nothing = !tickets.length;
+  board.empty.hidden = !nothing;
+  board.filterBadge.textContent = String(Object.entries(filters).filter(([k, v]) => v && k !== "sort").length || "");
+  board.filterBadge.hidden = !board.filterBadge.textContent;
+}
+
+function buildBoard() {
+  const sel = (key, label, opts, extra) => h("label", null, label, h("select", { class: "field", onchange: (e) => { filters[key] = e.target.value; extra?.(); saveFilters(); drawBoard(); } },
     opts.map(([v, t]) => h("option", { value: v, selected: filters[key] === v }, t))));
-  const search = h("input", { class: "field", type: "search", placeholder: "Nummer, Titel oder Text …", value: filters.q, "aria-label": "Suche", oninput: (e) => { filters.q = e.target.value; saveFilters(); drawRows(); } });
-  const subSelect = h("select", { class: "field", "aria-label": "Unterkategorie", onchange: (e) => { filters.sub = e.target.value; saveFilters(); drawRows(); } });
+  const search = h("input", { class: "field", type: "search", placeholder: "Nummer, Titel oder Text …", value: filters.q, "aria-label": "Suche", oninput: (e) => { filters.q = e.target.value; saveFilters(); drawBoard(); } });
+  const subSelect = h("select", { class: "field", "aria-label": "Unterkategorie", onchange: (e) => { filters.sub = e.target.value; saveFilters(); drawBoard(); } });
   const fillSub = () => {
     const seen = new Map();
-    for (const t of tickets) if (t.sub && (!filters.category || t.category === filters.category)) seen.set(t.sub, `${CATEGORIES[t.category]?.label || t.category} › ${t.subLabel}`);
+    for (const t of tickets) if (t.sub && (!filters.category || t.category === filters.category)) seen.set(t.sub, `${catLabel(t.category)} › ${t.subLabel}`);
     if (filters.sub && !seen.has(filters.sub)) filters.sub = "";
     clear(subSelect);
     subSelect.append(h("option", { value: "" }, "Alle"), ...[...seen].sort((a, b) => a[1].localeCompare(b[1], "de")).map(([v, l]) => h("option", { value: v, selected: filters.sub === v }, l)));
   };
-  const filterBar = h("section", { class: "filters", "aria-label": "Filter" },
-    h("label", { class: "search" }, "Suche", search),
-    sel("status", "Status", [["aktiv", "Aktive (ohne erledigt)"], ["alle", "Alle"], ...Object.entries(STATUS)]),
-    h("label", null, "Gerät / Kategorie", h("select", { class: "field", onchange: (e) => { filters.category = e.target.value; filters.sub = ""; saveFilters(); fillSub(); drawRows(); drawCounters(); } },
-      [["", "Alle"], ...Object.entries(CATEGORIES).map(([k, c]) => [k, c.label])].map(([v, t]) => h("option", { value: v, selected: filters.category === v }, t)))),
+  const filterBadge = h("span", { class: "fbadge", hidden: true });
+  const filterPanel = h("div", { class: "filter-panel", id: "filter-panel" },
+    sel("category", "Gerät / Kategorie", [["", "Alle"], ...Object.entries(CATEGORIES).map(([k, c]) => [k, c.label])], () => { filters.sub = ""; fillSub(); }),
     h("label", null, "Unterkategorie", subSelect),
     sel("priority", "Priorität", [["", "Alle"], ...Object.entries(PRIO)]),
     sel("sort", "Sortierung", [["updated", "Zuletzt aktualisiert"], ["newest", "Neueste zuerst"], ["oldest", "Älteste zuerst"], ["priority", "Priorität"]]),
-    h("button", { class: "btn small", type: "button", onclick: () => { filters = { status: "aktiv", category: "", sub: "", priority: "", q: "", sort: "updated" }; saveFilters(); listView(); } }, "Zurücksetzen"));
-  app.append(header(), counters, filterBar,
-    h("div", { class: "table-head", "aria-hidden": "true" }, h("span", null, "Nr."), h("span", null, "Meldung"), h("span", null, "Gerät"), h("span", null, "Status"), h("span", null, "Priorität"), h("span", null, "Aktualisiert")),
-    rows);
+    h("button", { class: "btn small line", type: "button", onclick: () => { filters = { category: "", sub: "", priority: "", q: "", sort: "updated" }; saveFilters(); buildView(); } }, "Zurücksetzen"));
+  const toggle = h("button", { class: "btn small line filter-toggle", type: "button", "aria-expanded": "false", "aria-controls": "filter-panel",
+    onclick: () => { const open = !toolbar.classList.contains("open"); toolbar.classList.toggle("open", open); toggle.setAttribute("aria-expanded", String(open)); } }, icon("sliders"), "Filter", filterBadge);
+  const toolbar = h("section", { class: "toolbar", "aria-label": "Suche und Filter" },
+    h("div", { class: "search-row" }, h("label", { class: "search" }, h("span", { class: "visually-hidden" }, "Suche"), icon("search"), search), toggle), filterPanel);
 
-  const drawCounters = () => {
-    clear(counters);
-    for (const s of ["neu", "in_arbeit", "wartet", "erledigt"]) {
-      const n = tickets.filter((t) => t.status === s).length;
-      counters.append(h("button", { type: "button", class: `counter s-${s}` + (filters.status === s ? " active" : ""), "aria-pressed": String(filters.status === s),
-        onclick: () => { filters.status = filters.status === s ? "aktiv" : s; saveFilters(); listView(); } },
-        h("div", { class: "n" }, String(n)), h("div", { class: "l" }, COUNTER_LABEL[s])));
-    }
+  const heads = [], counts = [], tabCounts = [], bodies = [], cols = [], tabs = [];
+  const tabBar = h("div", { class: "tabs", role: "tablist", "aria-label": "Spalten" });
+  const track = h("div", { class: "board", role: "presentation" });
+  COLS.forEach((s, i) => {
+    const count = h("span", { class: "count" }, "0");
+    const tc = h("span", { class: "count" }, "0");
+    const tab = h("button", { type: "button", role: "tab", class: "tab s-" + s, id: "tab-" + s, "aria-selected": String(i === activeCol), "aria-controls": "col-" + s,
+      onclick: () => { activeCol = i; track.scrollTo({ left: i * track.clientWidth, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); markTab(i); } }, STATUS[s], tc);
+    tabs.push(tab); tabCounts.push(tc); tabBar.append(tab);
+    const body = h("div", { class: "col-body" });
+    const col = h("section", { class: "col s-" + s, id: "col-" + s, "data-status": s, "aria-labelledby": "colh-" + s, role: "tabpanel" },
+      h("h2", { class: "col-head", id: "colh-" + s }, h("span", { class: "dot" }), STATUS[s], count), body);
+    col.addEventListener("dragover", (e) => { if (!e.dataTransfer?.types.includes("text/plain")) return; e.preventDefault(); e.dataTransfer.dropEffect = "move"; col.classList.add("over"); });
+    col.addEventListener("dragleave", (e) => { if (!col.contains(e.relatedTarget)) col.classList.remove("over"); });
+    col.addEventListener("drop", (e) => { e.preventDefault(); col.classList.remove("over"); const id = e.dataTransfer.getData("text/plain"); if (id) moveTicket(id, s); });
+    heads.push(col); counts.push(count); bodies.push(body); cols.push(col); track.append(col);
+  });
+  const markTab = (i) => {
+    tabs.forEach((t, k) => { t.setAttribute("aria-selected", String(k === i)); t.tabIndex = k === i ? 0 : -1; });
+    tabs[i].scrollIntoView({ block: "nearest", inline: "center", behavior: "auto" });
   };
-  const drawRows = () => {
-    const list = applyFilters(tickets);
-    clear(rows);
-    if (!list.length) { rows.append(h("div", { class: "empty card" }, tickets.length ? "Keine Meldungen passen zu den Filtern." : "Noch keine Meldungen. Sobald etwas eingeht, erscheint es hier. 🎉")); return; }
-    for (const t of list) {
-      rows.append(h("a", { class: "row" + (t.unread ? " unread" : ""), role: "listitem", href: `#/t/${t.id}` },
-        h("span", { class: "num" }, "#" + t.id),
-        h("span", { class: "t" }, h("span", { class: "ttl" }, t.unread ? h("span", { class: "dot", title: "Ungelesen" }) : null, t.title), h("span", { class: "snip" }, (t.lastAuthor === "admin" ? "Du: " : "") + t.snippet)),
-        h("span", { class: "cat" }, catLabel(t.category), t.subLabel ? h("span", { class: "subl" }, t.subLabel) : null),
-        h("span", { class: "st" }, badge(t.status)),
-        h("span", { class: "pr" }, prio(t.priority)),
-        h("span", { class: "upd" }, fmtWhen(t.updatedAt))));
-    }
-  };
-  const load = async () => { tickets = (await api("/tickets")).tickets; fillSub(); drawCounters(); drawRows(); };
-  await load();
-  stop = poll(load, 30000);
+  let raf = 0;
+  track.addEventListener("scroll", () => {
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(() => { if (track.clientWidth && window.innerWidth < 900) { const i = Math.round(track.scrollLeft / track.clientWidth); if (i !== activeCol) { activeCol = i; markTab(i); } } });
+  }, { passive: true });
+  tabBar.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    const i = (activeCol + (e.key === "ArrowRight" ? 1 : COLS.length - 1)) % COLS.length;
+    tabs[i].click(); tabs[i].focus();
+  });
+  const empty = h("div", { class: "card empty-state", hidden: true }, h("p", { class: "big" }, "Noch keine Meldungen – alles in Ordnung 🙂"), h("p", null, "Sobald Mama etwas meldet, erscheint es hier."));
+  const root = h("div", { class: "board-area" }, toolbar, empty, tabBar, track);
+  fillSub();
+  board = { root, bodies, counts, tabCounts, cols, tabs, empty, filterBadge, fillSub, track, markTab };
+  return root;
 }
 
-// ------------------------------------------------------------ Detail
-async function detailView(id) {
-  cleanup();
+function buildView() {
   clear(app);
-  app.append(header(), h("div", { class: "spinner", role: "status", "aria-label": "Wird geladen" }));
+  closeMenu();
+  app.append(header(), buildBoard(), h("div", { id: "drawer-host" }));
+  drawBoard();
+  board.markTab(activeCol);
+  requestAnimationFrame(() => { if (window.innerWidth < 900) board.track.scrollTo({ left: activeCol * board.track.clientWidth, behavior: "auto" }); });
+}
+
+let ticketSig = "";
+async function loadTickets() {
+  const next = (await api("/tickets")).tickets;
+  const sig = JSON.stringify(next.map((t) => [t.id, t.status, t.priority, t.updatedAt, t.unread, t.title]));
+  if (sig === ticketSig && tickets.length === next.length) return;
+  if (board?.root.classList.contains("dragging") || menuEl) return; // nicht mitten in einer Aktion neu zeichnen
+  ticketSig = sig;
+  tickets = next;
+  if (board) { board.fillSub(); drawBoard(); }
+}
+
+async function boardView(ticketId) {
+  if (!board || !document.body.contains(board.root)) {
+    cleanup();
+    ticketSig = "";
+    buildView();
+    await loadTickets();
+    stop = poll(loadTickets, 30000);
+  }
+  if (ticketId) { if (!drawerCtl) drawerCtl = makeDrawer(); await drawerCtl.open(ticketId); }
+  else if (drawerCtl) { drawerCtl.destroy(); drawerCtl = null; }
+}
+
+// ------------------------------------------------------------ Detail (Seitenleiste / Vollbild)
+function makeDrawer() {
+  const host = $("#drawer-host");
+  const scrim = h("div", { class: "scrim", onclick: () => { location.hash = "#/"; } });
+  const panel = h("aside", { class: "drawer", role: "dialog", "aria-modal": "false", "aria-label": "Ticketdetails", tabindex: "-1" });
+  host.append(scrim, panel);
+  document.body.classList.add("drawer-open");
+  requestAnimationFrame(() => { scrim.classList.add("in"); panel.classList.add("in"); });
+  let cur = null; // { id, destroy(), refresh() }
+  const lastFocus = document.activeElement;
+  const onKey = (e) => {
+    if (e.key !== "Escape" || menuEl || $(".lightbox") || panel.querySelector("dialog[open]")) return;
+    location.hash = "#/";
+  };
+  document.addEventListener("keydown", onKey);
+  return {
+    async open(id) {
+      if (cur && String(cur.id) === String(id)) return;
+      cur?.destroy();
+      clear(panel);
+      cur = await renderDetail(panel, id);
+      if (cur) panel.focus({ preventScroll: true });
+    },
+    refreshIf(id) { if (cur && String(cur.id) === String(id)) cur.refresh(); },
+    destroy() {
+      cur?.destroy();
+      document.removeEventListener("keydown", onKey);
+      document.body.classList.remove("drawer-open");
+      scrim.remove(); panel.remove();
+      const card = lastFocus && document.body.contains(lastFocus) ? lastFocus : null;
+      card?.focus?.({ preventScroll: true });
+    },
+  };
+}
+
+async function renderDetail(panel, id) {
+  panel.append(h("div", { class: "drawer-load" }, h("div", { class: "spinner", role: "status", "aria-label": "Wird geladen" })));
   let t;
-  try { t = (await api("/tickets/" + id)).ticket; } catch (e) { if (e.status === 404) { toast("Ticket nicht gefunden.", true); location.hash = "#/"; return; } throw e; }
-  clear(app);
+  try { t = (await api("/tickets/" + id)).ticket; } catch (e) {
+    if (e.status === 404) { toast("Ticket nicht gefunden.", true); location.hash = "#/"; return null; }
+    clear(panel);
+    panel.append(h("div", { class: "drawer-load" }, h("div", { class: "error-box", role: "alert" }, e.message), h("p"), h("button", { class: "btn", onclick: () => { location.hash = "#/"; } }, "Schließen")));
+    return null;
+  }
+  clear(panel);
+  let pollStop = null;
+  const me = () => cfg.userName || "Mama";
 
   const statusSel = h("select", { class: "field", "aria-label": "Status", onchange: async (e) => change({ status: e.target.value }) },
     Object.entries(STATUS).map(([v, l]) => h("option", { value: v }, l)));
@@ -140,61 +347,65 @@ async function detailView(id) {
   const thread = h("div", { class: "thread" });
   const first = h("div", { class: "card firstmsg" });
   const triageBox = h("section", { class: "card triage", "aria-label": "Eingrenzung", hidden: true });
-  const title = h("h2");
+  const title = h("h2", { class: "d-title" });
   const meta = h("div", { class: "meta" });
 
+  function syncList() {
+    const x = tickets.find((k) => String(k.id) === String(t.id));
+    if (x) { Object.assign(x, { status: t.status, priority: t.priority, updatedAt: t.updatedAt, unread: false }); drawBoard(); }
+  }
   async function change(patch) {
-    try { t = (await api("/tickets/" + t.id, { method: "PATCH", body: patch })).ticket; draw(true); toast("Gespeichert ✅"); } catch (e) { toast(e.message, true); draw(true); }
+    try { t = (await api("/tickets/" + t.id, { method: "PATCH", body: patch })).ticket; draw(true); syncList(); toast("Gespeichert"); } catch (e) { toast(e.message, true); draw(true); }
   }
 
-  // Abschluss-Dialog
   const closeText = h("textarea", { class: "field", maxLength: 4000, placeholder: "Optional: kurze Abschlussnachricht an Mama …", "aria-label": "Abschlusskommentar" });
   const dlg = h("dialog", { "aria-labelledby": "dlg-t" }, h("h3", { id: "dlg-t" }, "Als erledigt markieren"),
     h("p", { class: "muted" }, "Mama bekommt eine E-Mail, dass die Meldung erledigt ist."), closeText,
     h("div", { class: "actions" },
-      h("button", { class: "btn", type: "button", onclick: () => dlg.close() }, "Abbrechen"),
+      h("button", { class: "btn line", type: "button", onclick: () => dlg.close() }, "Abbrechen"),
       h("button", { class: "btn primary", type: "button", onclick: async () => {
         try {
           t = (await api(`/tickets/${t.id}/comments`, { method: "POST", body: { text: closeText.value.trim(), status: "erledigt" } })).ticket;
-          closeText.value = ""; dlg.close(); draw(true); toast("Als erledigt markiert ✅");
+          closeText.value = ""; dlg.close(); draw(true); syncList(); toast("Als erledigt markiert");
         } catch (e) { toast(e.message, true); }
-      } }, "Erledigt ✅")));
+      } }, "Erledigt")));
 
-  const doneBtn = h("button", { class: "btn ok", type: "button", onclick: () => { dlg.showModal(); closeText.focus(); } }, "✅ Als erledigt markieren");
-  const reopenBtn = h("button", { class: "btn", type: "button", onclick: () => change({ status: "neu" }) }, "↩︎ Wieder öffnen");
+  const doneBtn = h("button", { class: "btn ok", type: "button", onclick: () => { dlg.showModal(); closeText.focus(); } }, icon("check"), "Als erledigt markieren");
+  const reopenBtn = h("button", { class: "btn", type: "button", onclick: () => change({ status: "neu" }) }, icon("undo"), "Wieder öffnen");
   const delBtn = h("button", { class: "btn danger small", type: "button", onclick: async () => {
     if (!confirm(`Ticket #${t.id} samt Bildern endgültig löschen?`)) return;
-    try { await api("/tickets/" + t.id, { method: "DELETE" }); toast("Gelöscht."); location.hash = "#/"; } catch (e) { toast(e.message, true); }
-  } }, "🗑 Löschen");
+    try { await api("/tickets/" + t.id, { method: "DELETE" }); tickets = tickets.filter((k) => k.id !== t.id); toast("Gelöscht."); location.hash = "#/"; drawBoard(); } catch (e) { toast(e.message, true); }
+  } }, icon("trash"), "Löschen");
 
-  picker = imagePicker({ label: "📷 Bild anhängen", className: "btn small" });
+  picker = imagePicker({ label: "Bild anhängen", className: "btn small line" });
   const reply = h("textarea", { class: "field", maxLength: 4000, placeholder: "Antwort an Mama … (Strg+Enter zum Senden; Bilder per Strg+V einfügen)", "aria-label": "Antwort" });
-  const after = h("select", { class: "field", "aria-label": "Status nach dem Senden", style: undefined },
+  const after = h("select", { class: "field", "aria-label": "Status nach dem Senden" },
     h("option", { value: "" }, "Status beibehalten"), h("option", { value: "in_arbeit" }, "→ In Arbeit"), h("option", { value: "wartet" }, "→ Wartet auf Rückmeldung"), h("option", { value: "erledigt" }, "→ Erledigt"));
-  const send = h("button", { class: "btn primary", type: "button" }, "Senden");
+  const send = h("button", { class: "btn primary", type: "button" }, icon("send"), "Senden");
   const err = h("div", { class: "error-box", role: "alert", hidden: true });
   async function doSend() {
     err.hidden = true;
     if (!reply.value.trim() && !picker.count) { err.textContent = "Bitte Text eingeben oder ein Bild anhängen."; err.hidden = false; return; }
-    send.disabled = true; send.textContent = "Sende …";
+    send.disabled = true;
     try {
       const images = await picker.uploadAll();
       t = (await api(`/tickets/${t.id}/comments`, { method: "POST", body: { text: reply.value.trim(), images, status: after.value || undefined } })).ticket;
-      reply.value = ""; after.value = ""; picker.reset(); draw(true); toast("Gesendet ✅");
-    } catch (e) { err.textContent = e.message; err.hidden = false; } finally { send.disabled = false; send.textContent = "Senden"; }
+      reply.value = ""; after.value = ""; picker.reset(); draw(true); syncList(); toast("Gesendet");
+    } catch (e) { err.textContent = e.message; err.hidden = false; } finally { send.disabled = false; }
   }
   send.addEventListener("click", doSend);
   reply.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") doSend(); });
   const compose = h("section", { class: "compose card" }, h("h3", null, "Antworten"), reply, picker.el, err,
     h("div", { class: "row2" }, h("label", { class: "muted" }, "Danach: "), after, h("span", { class: "spacer" }), send));
 
-  app.append(
-    header(h("a", { class: "btn small", href: "#/" }, "← Übersicht")),
-    h("div", { class: "detail" },
-      h("div", null, title, meta, triageBox, first, thread, compose),
-      h("aside", null, h("div", { class: "card" },
-        h("label", null, "Status", statusSel), h("label", null, "Priorität", prioSel),
-        doneBtn, reopenBtn, h("hr"), delBtn))),
+  const close = h("a", { class: "btn icon-only line", href: "#/", "aria-label": "Schließen", title: "Schließen" }, icon("close"));
+  panel.append(
+    h("div", { class: "drawer-head" }, h("div", { class: "grow" }, title, meta), close),
+    h("div", { class: "drawer-body" },
+      h("div", { class: "card controls" },
+        h("div", { class: "ctl-grid" }, h("label", null, "Status", statusSel), h("label", null, "Priorität", prioSel)),
+        h("div", { class: "ctl-actions" }, doneBtn, reopenBtn, delBtn)),
+      triageBox, first, thread, compose),
     dlg);
 
   function drawTriage() {
@@ -203,13 +414,13 @@ async function detailView(id) {
     clear(triageBox);
     if (!g) return;
     triageBox.append(
-      h("h3", null, "🔎 Eingrenzung", g.urgent ? h("span", { class: "badge s-wartet urgent" }, "dringend") : null),
+      h("h3", null, icon("search"), "Eingrenzung", g.urgent ? h("span", { class: "chip p-dringend" }, icon("alert"), "dringend") : null),
       h("p", { class: "tri-summary" }, g.summary),
       h("ul", { class: "tri-list" },
-        h("li", null, h("strong", null, "Unterkategorie: "), `${CATEGORIES[t.category]?.label || t.category} › ${g.subLabel}`),
+        h("li", null, h("strong", null, "Unterkategorie: "), `${catLabel(t.category)} › ${g.subLabel}`),
         g.steps.map((s) => h("li", null, h("strong", null, s.key + ": "), s.a)),
         g.tips.map((x) => h("li", null, h("strong", null, `Tipp „${x.title}“: `), "probiert, half nicht"))),
-      g.guess ? h("p", { class: "tri-guess" }, h("strong", null, "Vermutung: "), g.guess) : null);
+      ...(g.guess ? [h("p", { class: "tri-guess" }, h("strong", null, "Vermutung: "), g.guess)] : []));
   }
   let sig = "";
   function draw(force) {
@@ -222,7 +433,7 @@ async function detailView(id) {
     if (s === sig && !force) return;
     sig = s;
     clear(first);
-    first.append(h("div", { class: "muted" }, `${me()} schreibt:`), h("div", { class: "text" }, t.description), thumbsFor(t.images));
+    first.append(h("div", { class: "muted" }, `${me()} schreibt:`), h("div", { class: "text" }, t.description), ...(t.images?.length ? [thumbsFor(t.images)] : []));
     clear(thread);
     for (const e of t.timeline) {
       if (e.type === "comment") {
@@ -239,9 +450,11 @@ async function detailView(id) {
       }
     }
   }
-  const me = () => cfg.userName || "Mama";
   draw(true);
-  stop = poll(async () => { const n = (await api("/tickets/" + t.id)).ticket; if (n.updatedAt !== t.updatedAt) { t = n; draw(false); } }, 20000);
+  syncList();
+  const refresh = async () => { const n = (await api("/tickets/" + t.id)).ticket; if (n.updatedAt !== t.updatedAt || n.status !== t.status) { t = n; draw(false); } };
+  pollStop = poll(refresh, 20000);
+  return { id: t.id, refresh, destroy() { pollStop?.(); picker?.destroy(); picker = null; } };
 }
 
 // ------------------------------------------------------------ Einstellungen
@@ -254,7 +467,7 @@ function b64ToU8(b64) {
 async function settingsView() {
   cleanup();
   clear(app);
-  app.append(header(h("a", { class: "btn small", href: "#/" }, "← Übersicht")), h("div", { class: "spinner", role: "status" }));
+  app.append(header(backBtn()), h("div", { class: "spinner", role: "status" }));
   const data = await api("/settings");
   const s = data.settings;
   clear(app);
@@ -265,7 +478,7 @@ async function settingsView() {
     const fd = new FormData(form);
     const body = Object.fromEntries(["adminEmail", "userEmail", "userName", "adminName"].map((k) => [k, String(fd.get(k) || "")]));
     for (const k of ["notifyAdminEmail", "notifyAdminPush", "notifyUserEmail"]) body[k] = fd.get(k) === "on";
-    try { const r = await api("/settings", { method: "PUT", body }); cfg.userName = r.settings.userName; cfg.adminName = r.settings.adminName; toast("Gespeichert ✅"); } catch (ex) { toast(ex.message, true); }
+    try { const r = await api("/settings", { method: "PUT", body }); cfg.userName = r.settings.userName; cfg.adminName = r.settings.adminName; toast("Gespeichert"); } catch (ex) { toast(ex.message, true); }
   } },
     h("h3", null, "E-Mail & Namen"),
     f("adminEmail", "Deine E-Mail-Adresse (Admin)", "email", "du@example.de"),
@@ -278,13 +491,13 @@ async function settingsView() {
     h("div", null, h("button", { class: "btn primary", type: "submit" }, "Speichern")));
 
   const mailState = h("p", null, "E-Mail-Versand: ", data.status.emailConfigured ? h("span", { class: "pill-ok" }, "bereit (Resend)") : h("span", { class: "pill-no" }, "noch nicht eingerichtet (RESEND_API_KEY fehlt)"), ` · Absender: ${data.status.mailFrom}`);
-  const testBtn = (target, label) => h("button", { class: "btn small", type: "button", onclick: async () => {
-    try { const r = await api("/notify-test", { method: "POST", body: { target } }); toast(r.ok ? "Test-Mail verschickt ✅" : "Nicht verschickt: " + r.error, !r.ok); } catch (e) { toast(e.message, true); }
+  const testBtn = (target, label) => h("button", { class: "btn small line", type: "button", onclick: async () => {
+    try { const r = await api("/notify-test", { method: "POST", body: { target } }); toast(r.ok ? "Test-Mail verschickt" : "Nicht verschickt: " + r.error, !r.ok); } catch (e) { toast(e.message, true); }
   } }, label);
 
   // Push
   const pushMsg = h("p", { class: "muted" });
-  const pushBtn = h("button", { class: "btn primary", type: "button" }, "🔔 Push-Nachrichten auf diesem Gerät aktivieren");
+  const pushBtn = h("button", { class: "btn primary", type: "button" }, "Push-Nachrichten auf diesem Gerät aktivieren");
   const pushTest = h("button", { class: "btn small", type: "button", onclick: async () => {
     try { const r = await api("/push/test", { method: "POST" }); toast(r.sent ? `Test an ${r.sent} Gerät(e) gesendet` : "Kein Gerät angemeldet oder Push nicht eingerichtet.", !r.sent); } catch (e) { toast(e.message, true); }
   } }, "Test-Push senden");
@@ -298,8 +511,8 @@ async function settingsView() {
     if (Notification.permission === "denied") { pushMsg.textContent = "Benachrichtigungen sind für diese Seite blockiert. Bitte in den Browser- bzw. iOS-Einstellungen erlauben."; pushBtn.hidden = true; return; }
     const reg = await navigator.serviceWorker.ready;
     const sub = await reg.pushManager.getSubscription();
-    if (sub) { pushMsg.textContent = "✅ Dieses Gerät erhält Push-Nachrichten."; pushBtn.textContent = "Push auf diesem Gerät ausschalten"; pushBtn.dataset.on = "1"; pushTest.hidden = false; }
-    else { pushMsg.textContent = "Dieses Gerät erhält noch keine Push-Nachrichten."; pushBtn.textContent = "🔔 Push-Nachrichten auf diesem Gerät aktivieren"; delete pushBtn.dataset.on; }
+    if (sub) { pushMsg.textContent = "Dieses Gerät erhält Push-Nachrichten."; pushBtn.textContent = "Push auf diesem Gerät ausschalten"; pushBtn.dataset.on = "1"; pushTest.hidden = false; }
+    else { pushMsg.textContent = "Dieses Gerät erhält noch keine Push-Nachrichten."; pushBtn.textContent = "Push-Nachrichten auf diesem Gerät aktivieren"; delete pushBtn.dataset.on; }
   }
   pushBtn.addEventListener("click", async () => {
     pushBtn.disabled = true;
@@ -315,7 +528,7 @@ async function settingsView() {
         const { publicKey } = await api("/push/key");
         const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(publicKey) });
         await api("/push/subscribe", { method: "POST", body: sub.toJSON() });
-        toast("Push aktiviert ✅");
+        toast("Push aktiviert");
       }
     } catch (e) { toast(e.message, true); }
     pushBtn.disabled = false;
@@ -323,15 +536,15 @@ async function settingsView() {
   });
   pushState().catch(() => {});
 
-  const copy = async (txt) => { try { await navigator.clipboard.writeText(txt); toast("Kopiert ✅"); } catch { toast("Kopieren nicht möglich – bitte markieren.", true); } };
+  const copy = async (txt) => { try { await navigator.clipboard.writeText(txt); toast("Kopiert"); } catch { toast("Kopieren nicht möglich – bitte markieren.", true); } };
   const access = h("section", { class: "card settings-grid" }, h("h3", null, "Zugang für Mama"),
     h("p", { class: "muted" }, "Der Link meldet sie automatisch an. Alternativ gibt sie die Zahl (PIN) ein."),
     h("div", { class: "kv" }, h("strong", null, "Link"), h("code", null, data.access.link || "(USER_TOKEN fehlt)"), h("button", { class: "btn small", type: "button", onclick: () => copy(data.access.link) }, "Kopieren")),
     h("div", { class: "kv" }, h("strong", null, "PIN"), h("code", null, data.access.pin || "(USER_PIN fehlt)"), h("button", { class: "btn small", type: "button", onclick: () => copy(data.access.pin) }, "Kopieren")),
     h("p", { class: "muted" }, "Geändert werden Link und PIN in Netlify unter Umgebungsvariablen (USER_TOKEN, USER_PIN)."));
 
-  app.append(header(h("a", { class: "btn small", href: "#/" }, "← Übersicht")),
-    h("div", { class: "settings-grid" },
+  app.append(header(backBtn()),
+    h("div", { class: "settings-grid settings-page" },
       form,
       h("section", { class: "card settings-grid" }, h("h3", null, "Benachrichtigungen testen"), mailState,
         h("div", { class: "row2" }, testBtn("admin", "Test-Mail an mich"), testBtn("user", "Test-Mail an Mama"))),
@@ -342,18 +555,17 @@ async function settingsView() {
         h("p", { class: "muted" }, "Wie oft Mama ein Problem mit den Tipps des Assistenten selbst gelöst hat. Dafür entsteht kein Ticket und es gibt keine Benachrichtigung."),
         h("p", null, h("strong", null, String(data.stats?.solvedTotal || 0)), " selbst gelöst"),
         data.stats?.bySub?.length ? h("ul", null, data.stats.bySub.map((x) => h("li", null, `${x.label}: ${x.count}`))) : null),
-      h("section", { class: "card" }, h("button", { class: "btn", type: "button", onclick: async () => { await api("/logout", { method: "POST" }); loginView(); } }, "Abmelden"))));
+      h("section", { class: "card" }, h("button", { class: "btn line", type: "button", onclick: async () => { await api("/logout", { method: "POST" }); loginView(); } }, "Abmelden"))));
 }
 
 // ------------------------------------------------------------ Routing
 async function route() {
   const hash = location.hash || "#/";
-  window.scrollTo(0, 0);
   try {
-    if (hash === "#/settings") return await settingsView();
+    if (hash === "#/settings") { board = null; window.scrollTo(0, 0); return await settingsView(); }
     const m = /^#\/t\/(\d+)$/.exec(hash);
-    if (m) return await detailView(m[1]);
-    return await listView();
+    if (m) return await boardView(m[1]);
+    return await boardView(null);
   } catch (e) {
     if (e.status === 401) return loginView(cfg.role ? "Bitte melde dich neu an." : "");
     clear(app);

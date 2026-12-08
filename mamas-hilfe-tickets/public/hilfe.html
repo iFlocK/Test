@@ -4,26 +4,29 @@
   <meta charset="utf-8">
   <title>App installieren – Hilfe</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0a4fd6">
+  <meta name="theme-color" content="#f4f5f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b0f17" media="(prefers-color-scheme: dark)">
   <meta name="color-scheme" content="light dark">
   <meta name="robots" content="noindex, nofollow">
   <link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="/tokens.css">
   <link rel="stylesheet" href="/base.css">
   <link rel="stylesheet" href="/user.css">
   <link rel="stylesheet" href="/hilfe.css">
 </head>
 <body>
 <main class="wrap">
-  <div class="topbar"><a class="btn back" href="/" id="back">← Zurück</a><h1>App installieren</h1></div>
+  <div class="navbar"><a class="back" href="/" id="back"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5.5L8.5 12 15 18.5"/></svg>Zurück</a></div>
+  <h1 class="page-title">App installieren</h1>
   <p>So legst du die App wie ein normales Programm auf dein Handy oder deinen Computer. Dann musst du nie wieder einen Link suchen.</p>
   <nav class="jump" aria-label="Springe zu">
-    <a class="btn" href="#iphone">📱 iPhone</a>
-    <a class="btn" href="#windows">💻 Windows-PC</a>
+    <a class="btn" href="#iphone">iPhone</a>
+    <a class="btn" href="#windows">Windows-PC</a>
   </nav>
 
   <section id="iphone" class="card guide">
-    <h2>📱 Auf dem iPhone</h2>
+    <h2>Auf dem iPhone</h2>
     <p class="info-box"><strong>Wichtig:</strong> Das geht nur mit <strong>Safari</strong> (das blaue Kompass-Symbol), nicht mit Chrome oder anderen.</p>
     <ol>
       <li>Öffne den Link, den du bekommen hast, in <strong>Safari</strong>.</li>
@@ -37,7 +40,7 @@
   </section>
 
   <section id="windows" class="card guide">
-    <h2>💻 Auf dem Windows-PC</h2>
+    <h2>Auf dem Windows-PC</h2>
     <h3>Mit Microsoft Edge</h3>
     <ol>
       <li>Öffne den Link in <strong>Edge</strong> (blau-grünes Wellen-Symbol).</li>
@@ -55,20 +58,20 @@
   </section>
 
   <section id="admin" class="card guide">
-    <h2>🔔 Für den Admin: Push-Nachrichten</h2>
+    <h2>Für den Admin: Push-Nachrichten</h2>
     <p>Die Verwaltung (<code>/admin/</code>) kann dir bei neuen Meldungen eine Nachricht aufs Handy oder den PC schicken.</p>
     <h3>iPhone (ab iOS 16.4)</h3>
     <ol>
       <li>Öffne <strong>/admin/</strong> in <strong>Safari</strong> und melde dich an.</li>
       <li>Teilen-Symbol → <strong>„Zum Home-Bildschirm“</strong> → <strong>„Hinzufügen“</strong>.</li>
       <li>Öffne die App <strong>über das neue Symbol</strong> (nicht mehr über Safari) und melde dich dort noch einmal an.</li>
-      <li>Gehe zu <strong>⚙️ Einstellungen → Push-Nachrichten</strong> und tippe auf <strong>„Push-Nachrichten auf diesem Gerät aktivieren“</strong>. Erlaube die Mitteilungen.</li>
+      <li>Gehe zu <strong>Einstellungen → Push-Nachrichten</strong> und tippe auf <strong>„Push-Nachrichten auf diesem Gerät aktivieren“</strong>. Erlaube die Mitteilungen.</li>
     </ol>
     <p class="muted">Ohne „Zum Home-Bildschirm“ erlaubt iOS keine Web-Push-Nachrichten.</p>
     <h3>Windows 11 (Edge / Chrome)</h3>
     <ol>
       <li>Öffne <strong>/admin/</strong>, installiere die Seite wie oben beschrieben (optional, aber praktisch).</li>
-      <li>Gehe zu <strong>⚙️ Einstellungen → Push-Nachrichten</strong> und klicke auf <strong>„aktivieren“</strong>. Erlaube die Benachrichtigungen im Browser.</li>
+      <li>Gehe zu <strong>Einstellungen → Push-Nachrichten</strong> und klicke auf <strong>„aktivieren“</strong>. Erlaube die Benachrichtigungen im Browser.</li>
       <li>Falls nichts ankommt: Windows-Einstellungen → System → Benachrichtigungen → Edge/Chrome muss eingeschaltet sein, und „Bitte nicht stören“ aus.</li>
     </ol>
     <p><a class="btn" href="/admin/#/settings">Zu den Einstellungen</a></p>

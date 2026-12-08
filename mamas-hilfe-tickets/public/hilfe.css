@@ -5,5 +5,5 @@
 .guide li { margin-bottom: .8rem; }
 .jump { display: flex; gap: .75rem; flex-wrap: wrap; margin: 1rem 0; }
 .jump .btn { flex: 1; }
-.shareico { width: 1.4em; height: 1.4em; vertical-align: -.3em; color: var(--primary); }
-code { background: var(--soft); padding: .1em .4em; border-radius: 6px; }
+.shareico { width: 1.4em; height: 1.4em; vertical-align: -.3em; color: var(--accent-text); }
+code { background: var(--surface-2); padding: .1em .4em; border-radius: 6px; }

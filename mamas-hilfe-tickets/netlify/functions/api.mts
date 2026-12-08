@@ -373,7 +373,7 @@ export default async (req: Request, ctx: Context): Promise<Response> => {
         JSON.stringify({
           id: "/", name: "Meine Hilfe", short_name: "Hilfe", description: "Probleme mit Handy und Computer melden",
           lang: "de", start_url: ok ? `/?t=${encodeURIComponent(t)}` : "/", scope: "/", display: "standalone",
-          background_color: "#ffffff", theme_color: "#0a4fd6", orientation: "portrait-primary",
+          background_color: "#f4f5f7", theme_color: "#0a5cff", orientation: "portrait-primary",
           icons: [
             { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
             { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },

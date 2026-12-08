@@ -32,15 +32,15 @@ const admin = await actx.newPage(); watch(admin, "admin");
 let dialogs = 0; admin.on("dialog", (d) => { dialogs++; d.dismiss(); });
 const created = [];
 
-await admin.goto(`${BASE}/admin/`); await admin.fill("#pw", PW); await admin.click("button:has-text('Anmelden')"); await admin.waitForSelector(".counters");
+await admin.goto(`${BASE}/admin/`); await admin.fill("#pw", PW); await admin.click("button:has-text('Anmelden')"); await admin.waitForSelector(".board");
 const adminApi = (path, init) => admin.evaluate(async ([p, i]) => { const r = await fetch("/api" + p, i); return { status: r.status, data: await r.json().catch(() => null) }; }, [path, init]);
 const before = (await adminApi("/tickets")).data.tickets.length;
 const statsBefore = (await adminApi("/settings")).data.stats.solvedTotal;
 
 const startWizard = async (cat, sub) => {
   await mama.goto(`${BASE}/?t=${TOKEN}#`);
-  await mama.waitForSelector("text=Neues Problem melden");
-  await mama.click("text=Neues Problem melden");
+  await mama.waitForSelector("a.cta");
+  await mama.click("a.cta");
   await mama.click(`a.tile-link:has-text("${cat}")`);
   await mama.click(`a.sub-link:has-text("${sub}")`);
 };
@@ -48,8 +48,8 @@ const opt = (label) => mama.click(`button.opt:text-is("${label}")`);
 
 // ---------------- Pfad A: Drucker, Druckt nicht, Tipp hilft nicht, Ticket
 await mama.goto(`${BASE}/?t=${TOKEN}`);
-await mama.waitForSelector("text=Neues Problem melden");
-await mama.click("text=Neues Problem melden");
+await mama.waitForSelector("a.cta");
+await mama.click("a.cta");
 await mama.click(`a.tile-link:has-text("Drucker")`);
 await mama.waitForSelector("a.sub-link:has-text('Papierstau')");
 assert.equal(await mama.locator("a.sub-link").count(), 5); ok("Drucker: 5 Unterkategorien als große Kacheln");
@@ -60,7 +60,7 @@ await shot(mama, "31-assistent-frage-iphone", true);
 assert.ok(await mama.locator("button.opt:text-is('Weiß ich nicht')").count() === 1); ok("Frage mit großen Buttons und „Weiß ich nicht“");
 await opt("Ja");
 await mama.waitForSelector("h1:has-text('vom Handy aus drucken')");
-await mama.click("button:has-text('← Zurück')");
+await mama.click(".wiz-top button.back");
 await mama.waitForSelector("h1:has-text('Ist der Drucker eingeschaltet?')"); ok("Zurück-Button führt eine Frage zurück");
 await opt("Ja");
 await opt("Ja");   // druckt vom Handy
@@ -73,7 +73,7 @@ await mama.waitForSelector("h1:has-text('Foto')");
 await mama.setInputFiles("input[type=file]", [`${IMG}/screenshot.png`]);
 await mama.waitForSelector(".picker .thumb");
 await shot(mama, "33-assistent-foto-iphone", true);
-await opt("Weiter");
+await mama.click("button:has-text('Weiter')");
 await mama.waitForSelector("h1:has-text('Fast fertig')");
 const pre = await mama.inputValue("#desc");
 assert.ok(pre.startsWith("Drucker: Druckt nicht.")); ok("Ticket-Formular ist vorausgefüllt: „" + pre.trim() + "“");
@@ -94,16 +94,16 @@ for (const part of ["Eingrenzung", "Drucker, Druckt nicht.", "Drucker ist an: Ja
 ok("Admin: Block „Eingrenzung“ mit lesbarer Zusammenfassung");
 await shot(admin, "35-admin-eingrenzung-desktop", true);
 await admin.goto(`${BASE}/admin/#/`);
-await admin.waitForSelector(`.row:has-text("#${tidA}")`);
-assert.ok((await admin.innerText(`.row:has-text("#${tidA}")`)).includes("Druckt nicht")); ok("Admin-Liste zeigt die Unterkategorie");
+await admin.waitForSelector(`.kcard:has-text("#${tidA}")`);
+assert.ok((await admin.innerText(`.kcard:has-text("#${tidA}")`)).includes("Druckt nicht")); ok("Admin-Liste zeigt die Unterkategorie");
 await admin.selectOption("select[aria-label=Unterkategorie]", { label: "Drucker › Druckt nicht" });
 await admin.waitForTimeout(150);
-const rows = await admin.locator(".row").count();
-assert.ok(rows >= 1 && (await admin.locator(".row").allInnerTexts()).every((t) => t.includes("Druckt nicht"))); ok(`Admin: Filter nach Unterkategorie (${rows} Treffer)`);
+const rows = await admin.locator(".kcard").count();
+assert.ok(rows >= 1 && (await admin.locator(".kcard").allInnerTexts()).every((t) => t.includes("Druckt nicht"))); ok(`Admin: Filter nach Unterkategorie (${rows} Treffer)`);
 await shot(admin, "36-admin-liste-unterkategorie-desktop");
 await admin.fill("input[type=search]", "Druckt vom PC");
 await admin.waitForTimeout(150);
-assert.ok((await admin.locator(".row").count()) >= 1); ok("Admin: Suche findet Text aus der Eingrenzung");
+assert.ok((await admin.locator(".kcard").count()) >= 1); ok("Admin: Suche findet Text aus der Eingrenzung");
 await admin.fill("input[type=search]", "");
 await admin.selectOption("select[aria-label=Unterkategorie]", "");
 
@@ -143,7 +143,7 @@ await mama.waitForSelector("h1:has-text('geklickt')");
 await shot(mama, "39-assistent-warnhinweis-iphone", true);
 await opt("Ja");
 await mama.waitForSelector("h1:has-text('Foto')");
-await opt("Weiter");
+await mama.click("button:has-text('Weiter')");
 await mama.waitForSelector("h1:has-text('Fast fertig')");
 await mama.click("button:has-text('Abschicken')");
 await mama.waitForSelector("text=Deine Meldung ist angekommen");

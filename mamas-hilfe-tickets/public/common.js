@@ -1,6 +1,8 @@
 // Gemeinsame Hilfsfunktionen für Mama-Ansicht und Admin-Ansicht.
 // Wichtig: Nutzereingaben kommen nur über textContent/Textknoten ins DOM (kein innerHTML).
 
+import { icon } from "/icons.js";
+
 export const $ = (sel, root = document) => root.querySelector(sel);
 
 export function h(tag, props, ...kids) {
@@ -81,11 +83,11 @@ export const fmtFullDate = (iso) => fmtFull.format(new Date(iso));
 
 // ---------------------------------------------------------------- Texte
 export const CATEGORIES = {
-  iphone: { label: "iPhone", icon: "📱" },
-  windows: { label: "Windows-PC", icon: "💻" },
-  wlan: { label: "WLAN / Internet", icon: "📶" },
-  drucker: { label: "Drucker", icon: "🖨️" },
-  sonstiges: { label: "Sonstiges", icon: "❓" },
+  iphone: { label: "iPhone", icon: "📱", ico: "phone" },
+  windows: { label: "Windows-PC", icon: "💻", ico: "monitor" },
+  wlan: { label: "WLAN / Internet", icon: "📶", ico: "wifi" },
+  drucker: { label: "Drucker", icon: "🖨️", ico: "printer" },
+  sonstiges: { label: "Sonstiges", icon: "❓", ico: "help" },
 };
 
 // ---------------------------------------------------------------- Toast
@@ -137,11 +139,11 @@ export async function uploadBlob(blob) {
 }
 
 // Bildauswahl mit Vorschau. Gibt { el, addFiles, uploadAll, count, reset } zurück.
-export function imagePicker({ label = "📷 Foto hinzufügen", max = 8, className = "btn photo-btn", pasteTarget } = {}) {
+export function imagePicker({ label = "Foto hinzufügen", max = 8, className = "btn line photo-btn", pasteTarget } = {}) {
   const items = []; // { blob, url, id, node }
   const grid = h("div", { class: "thumbs" });
   const input = h("input", { type: "file", accept: "image/*", multiple: true, class: "visually-hidden", id: "pick-" + Math.random().toString(36).slice(2) });
-  const btn = h("label", { class: className, for: input.id, role: "button", tabindex: "0" }, label);
+  const btn = h("label", { class: className, for: input.id, role: "button", tabindex: "0" }, icon("camera"), label);
   btn.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.click(); } });
   const note = h("div", { class: "hint", hidden: true });
   const el = h("div", { class: "picker" }, btn, input, note, grid);
@@ -178,7 +180,7 @@ export function imagePicker({ label = "📷 Foto hinzufügen", max = 8, classNam
 
   const onPaste = (e) => {
     const files = [...(e.clipboardData?.files || [])].filter((f) => f.type.startsWith("image/"));
-    if (files.length) { e.preventDefault(); addFiles(files); toast("Bild eingefügt ✅"); }
+    if (files.length) { e.preventDefault(); addFiles(files); toast("Bild eingefügt"); }
   };
   (pasteTarget || document).addEventListener("paste", onPaste);
 
@@ -214,7 +216,7 @@ export function openLightbox(urls, start = 0) {
   const img = h("img", { alt: "Foto in Großansicht" });
   const prev = h("button", { class: "prev", "aria-label": "Voriges Foto", onclick: (e) => { e.stopPropagation(); go(-1); } }, "‹");
   const next = h("button", { class: "next", "aria-label": "Nächstes Foto", onclick: (e) => { e.stopPropagation(); go(1); } }, "›");
-  const close = h("button", { class: "close", "aria-label": "Schließen", onclick: (e) => { e.stopPropagation(); done(); } }, "✕");
+  const close = h("button", { class: "close", "aria-label": "Schließen", onclick: (e) => { e.stopPropagation(); done(); } }, "×");
   const box = h("div", { class: "lightbox", role: "dialog", "aria-modal": "true", "aria-label": "Foto", onclick: done }, img, close, urls.length > 1 ? [prev, next] : null);
   function go(d) { i = (i + d + urls.length) % urls.length; img.src = urls[i]; }
   function done() { box.remove(); document.removeEventListener("keydown", key); }

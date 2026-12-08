@@ -1,0 +1,56 @@
+/* Design-Tokens: Farben, Abstände, Radien, Schatten, Schriftgrößen. Gemeinsame Basis für Mama-Ansicht und Admin. */
+:root {
+  /* Farben (hell) */
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --surface-2: #eef0f4;
+  --text: #0f1623;
+  --text-2: #465165;          /* auf Weiß 7,6:1, auf --bg 6,9:1 */
+  --line: #dde1e8;
+  --line-strong: #8792a5;     /* Rahmen von Eingabefeldern, >= 3:1 */
+  --accent: #0a5cff;          /* Füllung (Weiß darauf 5,3:1) */
+  --accent-hover: #0847c7;
+  --on-accent: #ffffff;
+  --accent-text: #0a4fd6;     /* blauer Text auf Weiß/Hellgrau */
+  --accent-soft: #e6eeff;
+  --danger: #b3122b;
+  --danger-soft: #fde8ec;
+  --warn-text: #8a4b00;
+
+  --st-neu-bg: #e1ecff;   --st-neu: #0b3a99;
+  --st-work-bg: #fff0c2;  --st-work: #6b4300;
+  --st-wait-bg: #ffe1cc;  --st-wait: #7a2d00;
+  --st-done-bg: #d8f4e2;  --st-done: #0b5a2b;
+  --pr-niedrig: #465165; --pr-normal: #0a4fd6; --pr-hoch: #a14a00; --pr-dringend: #b3122b;
+  --bubble-me: #0a5cff; --bubble-me-text: #ffffff; --bubble-other: #eef0f4;
+
+  /* Abstände */
+  --s-1: .25rem; --s-2: .5rem; --s-3: .75rem; --s-4: 1rem; --s-5: 1.25rem; --s-6: 1.5rem; --s-8: 2rem; --s-10: 2.5rem;
+  /* Radien */
+  --r-sm: 10px; --r-md: 14px; --r-lg: 20px; --r-pill: 999px;
+  /* Schatten */
+  --sh-1: 0 1px 2px rgba(15,22,35,.06), 0 1px 3px rgba(15,22,35,.06);
+  --sh-2: 0 4px 12px rgba(15,22,35,.08), 0 1px 3px rgba(15,22,35,.06);
+  --sh-3: 0 12px 40px rgba(15,22,35,.18);
+  /* Schriftgrößen */
+  --fs-sm: .875rem; --fs-md: 1rem; --fs-lg: 1.2rem; --fs-xl: 1.55rem; --fs-2xl: 2rem;
+  --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* Bewegung */
+  --t-fast: .15s; --t-med: .25s;
+  --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px);
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0b0f17; --surface: #151b27; --surface-2: #1e2636;
+    --text: #f2f5fa; --text-2: #b7c1d3; --line: #2a3347; --line-strong: #7b879d;
+    --accent: #2f6df2; --accent-hover: #4a82f7; --on-accent: #ffffff; --accent-text: #8db6ff; --accent-soft: #1b2a4a;
+    --danger: #ff8fa0; --danger-soft: #3d1420; --warn-text: #ffc266;
+    --st-neu-bg: #1c3568; --st-neu: #cfe0ff; --st-work-bg: #4d3a08; --st-work: #ffe7a6;
+    --st-wait-bg: #5a2c10; --st-wait: #ffd5b8; --st-done-bg: #124a29; --st-done: #c8f1d7;
+    --pr-niedrig: #b7c1d3; --pr-normal: #8db6ff; --pr-hoch: #ffb454; --pr-dringend: #ff8fa0;
+    --bubble-me: #2f6df2; --bubble-other: #1e2636;
+    --sh-1: 0 1px 2px rgba(0,0,0,.4); --sh-2: 0 4px 14px rgba(0,0,0,.45); --sh-3: 0 12px 40px rgba(0,0,0,.6);
+  }
+}

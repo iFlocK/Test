@@ -12,6 +12,9 @@ public/                 statisches Frontend (Vanilla JS, ohne Build-Schritt)
   admin/                Verwaltung (index.html, admin.js, manifest)
   triage.js             Assistent (generischer Renderer der Entscheidungsbäume)
   triage-data.js        die Entscheidungsbäume (reine Daten, siehe unten)
+  tokens.css, base.css  Design-Tokens (Farben, Abstände, Radien, Schatten, Schriftgrößen) und Komponenten (Button, Karte, Plakette, Listenzeile)
+  icons.js              eigene Linien-Icons (SVG per createElementNS)
+  user.css, admin.css   Mama-Ansicht („Klar & modern“) und Kanban-Board
   common.js             API, Bild-Verkleinerung, Vorschau, Lightbox
   sw.js                 Service Worker (App-Hülle offline, Push)
   hilfe.html            Anleitung "App installieren"
@@ -19,7 +22,7 @@ netlify/functions/api.mts   gesamte API unter /api/*
 netlify/lib/triage.mts      Prüfung/Zusammenfassung der Eingrenzung, Statistik "selbst gelöst"
 netlify/lib/                Sicherheit (JWT/Cookies), Blobs-Zugriff, Rate-Limit, E-Mail + Push
 tools/                  make-icons.mjs (Icons), dev-server.mjs (lokaler Test ohne Netlify-CLI)
-test/                   api.test.mjs, triage.test.mjs (Baum-Prüfung), e2e.mjs, e2e-assistent.mjs (Playwright + Screenshots)
+test/                   api.test.mjs, triage.test.mjs (Baum-Prüfung), e2e.mjs, e2e-assistent.mjs, e2e-design.mjs (Playwright + Screenshots)
 ```
 
 Daten liegen in Netlify Blobs (Stores `tickets`, `images`, `settings`, `push`, `ratelimit`). Bilder werden nur über die API mit gültiger Sitzung ausgeliefert.
@@ -57,7 +60,7 @@ Nach Änderungen an Variablen neu deployen. Ohne `RESEND_API_KEY` bzw. VAPID-Sch
 
 Mama: „Neues Problem melden“ → Kachel wählen → beschreiben → Fotos (Kamera/Mediathek; am PC Strg+V) → Abschicken. In „Meine Meldungen“ sieht sie Status und Verlauf und kann antworten. Antwortet sie auf ein erledigtes Ticket, wird es automatisch wieder geöffnet.
 
-Admin: Übersicht mit Zählern (anklickbar), Filter (Status, Gerät, Priorität), Suche, Sortierung. Im Ticket: Status/Priorität ändern, antworten (mit Bildern), „Als erledigt markieren“ (optional mit Abschlusskommentar), wieder öffnen, löschen.
+Admin: Kanban-Board mit den Spalten Neu, In Arbeit, Wartet auf Rückmeldung, Erledigt (Zähler im Kopf; Erledigt zeigt zuerst 5 Karten, „Mehr anzeigen“). Karten verschieben per Drag-and-drop oder über das Menü „Verschieben nach …“ (Tastatur/Touch); beides ruft dasselbe `PATCH /api/tickets/:id` auf. Auf dem Handy sind die Spalten wischbare Tabs. Filter (Kategorie, Unterkategorie, Priorität), Suche, Sortierung. Das Ticket öffnet rechts als Seitenleiste (Desktop ab 900 px) bzw. im Vollbild (Handy); Adresse `#/t/<Nr>` bleibt gleich. „Betrugsverdacht“ wird erkannt an den Unterkategorien `sonstiges.verdacht` und `windows.meldung` mit Priorität Hoch oder Dringend. Im Ticket: Status/Priorität ändern, antworten (mit Bildern), „Als erledigt markieren“ (optional mit Abschlusskommentar), wieder öffnen, löschen.
 
 ## Eingrenzungs-Assistent
 
@@ -82,6 +85,10 @@ Knotentypen: `q` (Frage, 2 bis 4 Antworten, „Weiß ich nicht“ kommt automati
 
 API: `POST /api/triage/solved` (nur Mama, `{sub}`) zählt „selbst gelöst“.
 
+## Design
+
+Alle Farben, Abstände, Radien, Schatten und Schriftgrößen stehen als CSS-Variablen in `public/tokens.css` (Hell und Dunkel per `prefers-color-scheme`). Mama-Ansicht: Systemschrift, Text nie unter 18 px, Touch-Ziele mindestens 48 px, Übergänge mit `prefers-reduced-motion`-Rücksicht, Safe-Area-Abstände. `node test/e2e-design.mjs` prüft u. a. Schriftgröße, Touch-Ziele, Kontrast (WCAG AA), Dunkelmodus, 360 px, Drag-and-drop und das Verschieben-Menü. Icons neu erzeugen: `PLAYWRIGHT_PATH=<pfad> node tools/make-icons.mjs`.
+
 ## Lokal testen (ohne Netlify-CLI)
 
 ```
@@ -89,7 +96,7 @@ npm install
 node tools/dev-server.mjs                      # http://localhost:8888, Testwerte für Passwort/PIN/Token
 BASE=http://localhost:8888 node test/api.test.mjs
 BASE=http://localhost:8888 node test/e2e.mjs   # Playwright, Screenshots nach test/shots/
-node test/triage.test.mjs; node test/e2e-assistent.mjs
+node test/triage.test.mjs; node test/e2e-assistent.mjs; node test/e2e-design.mjs
 ```
 
 Die Test-Skripte lesen `USER_TOKEN`, `USER_PIN`, `ADMIN_PASSWORD` aus der Umgebung. Der Entwicklungsserver ersetzt nur lokal die Netlify-CLI (Blobs-Server + Function in einem Prozess).

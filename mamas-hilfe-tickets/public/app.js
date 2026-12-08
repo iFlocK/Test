@@ -1,13 +1,14 @@
 import { $, h, clear, api, setAuthHandler, toast, fmtWhen, CATEGORIES, imagePicker, thumbsFor, registerSW, poll, watchOnline } from "/common.js";
+import { icon } from "/icons.js";
 import { loadTree, findSub, createWizard } from "/triage.js";
 
 const app = $("#app");
 const TOKEN_KEY = "mh_token";
 const STATUS = {
-  neu: { icon: "📨", label: "Gesendet – wird bald angeschaut" },
-  in_arbeit: { icon: "🛠️", label: "Wird bearbeitet" },
-  wartet: { icon: "💬", label: "Du bist dran – bitte antworte" },
-  erledigt: { icon: "✅", label: "Erledigt ✅" },
+  neu: { label: "Gesendet – wird bald angeschaut" },
+  in_arbeit: { label: "Wird bearbeitet" },
+  wartet: { label: "Du bist dran – bitte antworte" },
+  erledigt: { label: "Erledigt" },
 };
 let me = { userName: "", adminName: "" };
 let stopPoll = null;
@@ -52,7 +53,7 @@ function loginView(message) {
   const input = h("input", { class: "big pin-input", type: "text", inputMode: "numeric", pattern: "[0-9]*", autocomplete: "one-time-code", maxLength: 10, "aria-label": "Deine Zahl", placeholder: "••••••" });
   const err = h("div", { class: "error-box", role: "alert", hidden: !message }, message || "");
   const btn = h("button", { class: "btn primary huge", type: "submit" }, "Weiter");
-  const form = h("form", { onsubmit: async (e) => {
+  const form = h("form", { class: "login-card", onsubmit: async (e) => {
     e.preventDefault();
     err.hidden = true;
     const pin = input.value.replace(/\D/g, "");
@@ -69,8 +70,9 @@ function loginView(message) {
       err.textContent = ex.message; err.hidden = false; btn.disabled = false; input.select();
     }
   } },
-    h("p", { class: "hello" }, "Willkommen! 👋"),
-    h("p", null, "Bitte gib deine Zahl ein. Sie steht auf dem Zettel, den du bekommen hast."),
+    h("div", { class: "logo", "aria-hidden": "true" }, icon("message")),
+    h("h1", { class: "large-title" }, "Willkommen!"),
+    h("p", { class: "hello" }, "Bitte gib deine Zahl ein. Sie steht auf dem Zettel, den du bekommen hast."),
     h("label", { for: "pin" }, h("span", { class: "visually-hidden" }, "Deine Zahl")),
     input, err, h("div", { class: "hint" }, "Du brauchst die Zahl nur einmal pro Gerät."), btn,
     h("p", { class: "page-foot" }, h("a", { href: "/hilfe.html" }, "Hilfe: App aufs Handy oder den PC legen"))
@@ -88,30 +90,36 @@ function stopAll() {
 
 function errorView(e, retry) {
   clear(app);
-  app.append(h("div", { class: "error-box", role: "alert" }, e.message), h("p"), h("button", { class: "btn primary huge", onclick: retry }, "Noch einmal versuchen"));
+  app.append(h("div", { class: "empty-state" }, h("p", { class: "big" }, "Das hat leider nicht geklappt"),
+    h("div", { class: "error-box", role: "alert" }, e.message), h("p"), h("button", { class: "btn primary huge", onclick: retry }, "Noch einmal versuchen")));
 }
 
-const greeting = () => (me.userName ? `Hallo ${me.userName}! 👋` : "Hallo! 👋");
+const greeting = () => (me.userName ? `Hallo ${me.userName}!` : "Hallo!");
 const adminName = () => me.adminName || "Dein IT-Support";
 
 function badge(status) {
   const s = STATUS[status] || STATUS.neu;
-  return h("span", { class: "badge s-" + status }, s.label.includes("✅") ? s.label : `${s.icon} ${s.label}`);
+  return h("span", { class: "badge s-" + status }, s.label);
 }
 
 // ------------------------------------------------------------ Startseite
+const catRow = (key, c, href) => h("a", { class: "list-row tile-link", href },
+  h("span", { class: "ico-tile" }, icon(c.ico)), h("span", { class: "lbl" }, c.label), icon("chevR", "chev"));
+
 async function homeView() {
   stopAll();
   const list = h("ul", { class: "ticket-list" });
-  const listWrap = h("div", null, h("div", { class: "spinner", role: "status", "aria-label": "Wird geladen" }));
+  const listWrap = h("div", null, h("div", { class: "skeleton-list", role: "status", "aria-label": "Wird geladen" }, h("div", { class: "skeleton" }), h("div", { class: "skeleton" })));
   clear(app);
   app.append(
-    h("div", { class: "topbar" }, h("h1", null, "Meine Hilfe")),
+    h("h1", { class: "large-title" }, "Meine Hilfe"),
     h("p", { class: "hello" }, greeting()),
-    h("a", { class: "btn primary big", href: "#new" }, "➕ Neues Problem melden"),
+    h("a", { class: "cta", href: "#new" }, icon("plus"), "Problem melden"),
+    h("h2", { class: "section" }, "Was ist betroffen?"),
+    h("div", { class: "list" }, Object.entries(CATEGORIES).map(([key, c]) => catRow(key, c, `#new/${key}`))),
     h("h2", { class: "section" }, "Meine Meldungen"),
     listWrap,
-    h("p", { class: "page-foot" }, h("a", { href: "/hilfe.html" }, "📲 Hilfe: App installieren"))
+    h("p", { class: "page-foot" }, h("a", { href: "/hilfe.html" }, icon("phone"), "Hilfe: App installieren"))
   );
   let last = "";
   const load = async () => {
@@ -123,14 +131,16 @@ async function homeView() {
     clear(list);
     if (!tickets.length) {
       clear(listWrap);
-      listWrap.append(h("div", { class: "card empty" }, h("p", null, "Du hast noch keine Meldungen. 😊"), h("p", { class: "muted" }, "Wenn etwas nicht funktioniert, tippe oben auf den blauen Knopf.")));
+      listWrap.append(h("div", { class: "card empty-state" }, h("p", { class: "big" }, "Noch keine Meldungen – alles in Ordnung 🙂"), h("p", null, "Wenn etwas nicht funktioniert, tippe oben auf „Problem melden“.")));
       return;
     }
     for (const t of tickets) {
       const cat = CATEGORIES[t.category] || CATEGORIES.sonstiges;
       list.append(h("li", null, h("a", { class: "ticket-card" + (t.unread ? " unread" : ""), href: `#ticket=${t.id}` },
-        h("span", { class: "t-title" }, `${cat.icon} ${t.title}`),
-        h("span", { class: "t-meta" }, badge(t.status), t.unread ? h("span", { class: "new-pill" }, "Neue Antwort") : null, h("span", null, "Zuletzt: " + fmtWhen(t.updatedAt))))));
+        h("span", { class: "ico-tile" }, icon(cat.ico)),
+        h("span", { class: "body" }, h("span", { class: "t-title" }, t.title),
+          h("span", { class: "t-meta" }, badge(t.status), t.unread ? h("span", { class: "new-pill" }, "Neue Antwort") : null, h("span", null, "Zuletzt: " + fmtWhen(t.updatedAt)))),
+        icon("chevR", "chev"))));
     }
     clear(listWrap);
     listWrap.append(list);
@@ -139,16 +149,18 @@ async function homeView() {
   stopPoll = poll(load, 30000);
 }
 
+const navbar = (backEl, title) => h("div", { class: "navbar" }, backEl, title ? h("div", { class: "title" }, title) : null);
+const backLink = (href) => h("a", { class: "back", href }, icon("chevL"), "Zurück");
+
 // ------------------------------------------------------------ Neues Problem: Kategorie -> Unterkategorie -> Fragen
 function categoryView() {
   stopAll();
   clear(app);
   app.append(
-    h("div", { class: "topbar" }, h("a", { class: "btn back", href: "#" }, "← Zurück"), h("h1", null, "Neues Problem")),
-    h("h2", { class: "section first" }, "Wo ist das Problem?"),
-    h("div", { class: "tiles" }, Object.entries(CATEGORIES).map(([key, c]) =>
-      h("a", { class: "tile-link", href: `#new/${key}` }, h("span", { class: "ico", "aria-hidden": "true" }, c.icon), c.label))),
-    h("div", { class: "wiz-nav" }, h("span"), h("a", { class: "linkbtn", href: "#write" }, "Ich schreibe es lieber selbst")));
+    navbar(backLink("#")),
+    h("h1", { class: "page-title" }, "Was ist betroffen?"),
+    h("div", { class: "list" }, Object.entries(CATEGORIES).map(([key, c]) => catRow(key, c, `#new/${key}`))),
+    h("div", { class: "wiz-nav" }, h("a", { class: "linkbtn", href: "#write" }, icon("pen"), "Ich schreibe es lieber selbst")));
 }
 
 async function subView(cat) {
@@ -159,10 +171,12 @@ async function subView(cat) {
   const subs = tree.categories[cat]?.subs || [];
   clear(app);
   app.append(
-    h("div", { class: "topbar" }, h("a", { class: "btn back", href: "#new" }, "← Zurück"), h("h1", null, `${c.icon} ${c.label}`)),
+    navbar(backLink("#new")),
+    h("h1", { class: "page-title" }, c.label),
     h("h2", { class: "section first" }, "Was passt am besten?"),
-    h("div", { class: "sub-list" }, subs.map((s) => h("a", { class: "sub-link", href: `#new/${s.id}` }, h("span", { class: "ico", "aria-hidden": "true" }, s.icon), s.label))),
-    h("div", { class: "wiz-nav" }, h("span"), h("a", { class: "linkbtn", href: `#write/${cat}` }, "Ich schreibe es lieber selbst")));
+    h("div", { class: "list" }, subs.map((s) => h("a", { class: "list-row sub-link", href: `#new/${s.id}` },
+      h("span", { class: "ico-tile" }, icon(c.ico)), h("span", { class: "lbl" }, s.label), icon("chevR", "chev")))),
+    h("div", { class: "wiz-nav" }, h("a", { class: "linkbtn", href: `#write/${cat}` }, icon("pen"), "Ich schreibe es lieber selbst")));
 }
 
 async function wizardView(subId) {
@@ -171,7 +185,7 @@ async function wizardView(subId) {
   const found = findSub(tree, subId);
   if (!found) { location.hash = "#new"; return; }
   const { cat, sub } = found;
-  const picker = imagePicker({ label: "📷 Foto hinzufügen" });
+  const picker = imagePicker({ label: "Foto hinzufügen" });
   activePicker = picker;
   const mount = h("div");
   clear(app);
@@ -184,7 +198,7 @@ async function wizardView(subId) {
       api("/triage/solved", { method: "POST", body: { sub: sub.id, tip } }).catch(() => {}); // stille Statistik
       clear(app);
       stopAll();
-      app.append(h("div", { class: "card success" }, h("div", { class: "check", "aria-hidden": "true" }, "🎉"), h("h1", null, "Prima, das freut mich!"),
+      app.append(h("div", { class: "card success" }, h("div", { class: "check", "aria-hidden": "true" }, icon("check")), h("h1", { class: "page-title" }, "Prima, das freut mich!"),
         h("p", null, "Schön, dass es geklappt hat. Du musst nichts weiter tun."), h("p", { class: "muted" }, "Wenn das Problem wiederkommt, melde dich einfach noch einmal."),
         h("a", { class: "btn primary huge", href: "#" }, "Zur Startseite")));
     },
@@ -199,7 +213,7 @@ async function wizardView(subId) {
 function ticketForm({ category: presetCat = "", sub = null, triage = null, picker = null, onBack, backHref = "#new" }) {
   clear(app);
   let category = presetCat;
-  picker = picker || imagePicker({ label: "📷 Foto oder Bildschirmfoto hinzufügen" });
+  picker = picker || imagePicker({ label: "Foto oder Bildschirmfoto hinzufügen" });
   if (activePicker !== picker) { activePicker?.destroy(); }
   activePicker = picker;
   const c = CATEGORIES[presetCat];
@@ -207,11 +221,11 @@ function ticketForm({ category: presetCat = "", sub = null, triage = null, picke
   const text = h("textarea", { class: "big", id: "desc", maxLength: 4000,
     placeholder: triage ? "Hier kannst du noch etwas dazuschreiben …" : "Zum Beispiel: Mein Handy findet das WLAN nicht mehr.", "aria-describedby": "desc-hint" });
   if (triage) { text.value = `${c.label}: ${sub.label}.\n\n`; }
-  const send = h("button", { class: "btn primary big", type: "submit" }, "Abschicken ✉️");
-  const tiles = h("div", { class: "tiles", role: "radiogroup", "aria-label": "Wo ist das Problem?" },
+  const send = h("button", { class: "btn primary huge", type: "submit" }, icon("send"), "Abschicken");
+  const tiles = h("div", { class: "tiles list", role: "radiogroup", "aria-label": "Wo ist das Problem?" },
     Object.entries(CATEGORIES).map(([key, cc]) => h("label", { class: "tile" },
       h("input", { type: "radio", name: "cat", value: key, checked: key === presetCat, onchange: () => { category = key; } }),
-      h("span", { class: "face" }, h("span", { class: "ico", "aria-hidden": "true" }, cc.icon), cc.label))));
+      h("span", { class: "face" }, h("span", { class: "ico-tile" }, icon(cc.ico)), cc.label))));
 
   const recap = triage ? h("details", { class: "recap" }, h("summary", null, "Das habe ich mir gemerkt"),
     h("ul", null, [h("li", null, `${c.label}: ${sub.label}`), ...triage.steps.map((s) => h("li", null, `${s.key}: ${s.a}`)), ...triage.tips.map((t) => h("li", null, `Tipp „${t.title}“: hat nicht geholfen`))])) : null;
@@ -228,15 +242,15 @@ function ticketForm({ category: presetCat = "", sub = null, triage = null, picke
       const body = { category, description: desc, images };
       if (triage) body.triage = triage;
       const { ticket } = await api("/tickets", { method: "POST", body });
-      toast("Gesendet ✅ Danke!");
+      toast("Gesendet. Danke!");
       sessionStorage.setItem("mh_sent", ticket.id);
       location.hash = `#ticket=${ticket.id}`;
     } catch (ex) {
-      err.textContent = ex.message; err.hidden = false; send.disabled = false; send.textContent = "Abschicken ✉️";
+      err.textContent = ex.message; err.hidden = false; send.disabled = false; clear(send); send.append(icon("send"), "Abschicken");
     }
   } },
     triage
-      ? [h("div", { class: "chosen" }, h("span", { "aria-hidden": "true" }, c.icon), `${c.label}: ${sub.label}`), recap]
+      ? [h("div", { class: "chosen" }, h("span", { class: "ico-tile" }, icon(c.ico)), `${c.label}: ${sub.label}`), recap]
       : h("fieldset", null, h("legend", null, "1. Wo ist das Problem?"), tiles),
     h("fieldset", null, h("legend", null, h("label", { for: "desc" }, triage ? "Möchtest du noch etwas dazuschreiben?" : "2. Was ist passiert?")), text,
       h("div", { class: "hint", id: "desc-hint" }, triage ? "Du kannst den Text unten ergänzen oder einfach gleich abschicken." : "Schreib einfach in eigenen Worten. Du kannst auch das Mikrofon auf der Tastatur benutzen und sprechen.")),
@@ -245,9 +259,8 @@ function ticketForm({ category: presetCat = "", sub = null, triage = null, picke
     err, send
   );
   app.append(
-    h("div", { class: "topbar" },
-      onBack ? h("button", { class: "btn back", type: "button", onclick: onBack }, "← Zurück") : h("a", { class: "btn back", href: backHref }, "← Zurück"),
-      h("h1", null, triage ? "Fast fertig" : "Neues Problem")),
+    navbar(onBack ? h("button", { class: "back", type: "button", onclick: onBack }, icon("chevL"), "Zurück") : backLink(backHref)),
+    h("h1", { class: "page-title" }, triage ? "Fast fertig" : "Neues Problem"),
     form
   );
   window.scrollTo(0, 0);
@@ -257,7 +270,7 @@ function ticketForm({ category: presetCat = "", sub = null, triage = null, picke
 async function ticketView(id) {
   stopAll();
   clear(app);
-  app.append(h("div", { class: "spinner", role: "status", "aria-label": "Wird geladen" }));
+  app.append(h("div", { class: "skeleton-list", role: "status", "aria-label": "Wird geladen" }, h("div", { class: "skeleton" }), h("div", { class: "skeleton" })));
   let ticket;
   try { ticket = (await api("/tickets/" + encodeURIComponent(id))).ticket; } catch (e) {
     if (e.status === 404) { location.hash = "#"; return; }
@@ -265,22 +278,22 @@ async function ticketView(id) {
   }
   clear(app);
   const cat = CATEGORIES[ticket.category] || CATEGORIES.sonstiges;
-  const head = h("div", { class: "topbar" }, h("a", { class: "btn back", href: "#" }, "← Zurück"));
-  const title = h("div", null, h("h1", { class: "ticket-title" }, `${cat.icon} ${ticket.title}`), h("p", null, h("span", { id: "st" })));
+  const head = navbar(backLink("#"));
+  const title = h("div", { class: "ticket-head" }, h("h1", { class: "ticket-title" }, ticket.title), h("p", null, h("span", { id: "st" })));
   const thread = h("div", { class: "thread", "aria-live": "polite" });
   const composerHost = h("div");
   app.append(head, title, thread, composerHost);
 
-  const picker = imagePicker({ label: "📷 Foto anhängen", className: "btn" });
+  const picker = imagePicker({ label: "Foto anhängen", className: "btn line" });
   activePicker = picker;
   const text = h("textarea", { class: "big", maxLength: 4000, "aria-label": "Deine Nachricht", placeholder: "Deine Antwort …" });
   const err = h("div", { class: "error-box", role: "alert", hidden: true });
-  const send = h("button", { class: "btn primary", type: "submit" }, "Senden ✉️");
+  const send = h("button", { class: "btn primary", type: "submit" }, "Senden");
   const doneBtn = h("button", { class: "btn ok", type: "button", onclick: async () => {
     if (!confirm("Hat sich das Problem erledigt?")) return;
-    try { await api("/tickets/" + ticket.id, { method: "PATCH", body: { status: "erledigt" } }); toast("Prima! Danke für die Rückmeldung. ✅"); await refresh(true); } catch (e) { toast(e.message, true); }
-  } }, "✅ Hat sich erledigt");
-  const doneBanner = h("div", { class: "done-banner", hidden: true }, "Diese Meldung ist erledigt ✅. Ist das Problem wieder da? Schreib einfach unten – dann machen wir sie wieder auf.");
+    try { await api("/tickets/" + ticket.id, { method: "PATCH", body: { status: "erledigt" } }); toast("Prima! Danke für die Rückmeldung."); await refresh(true); } catch (e) { toast(e.message, true); }
+  } }, icon("check"), "Hat sich erledigt");
+  const doneBanner = h("div", { class: "done-banner", hidden: true }, icon("checkCircle"), h("span", null, "Diese Meldung ist erledigt. Ist das Problem wieder da? Schreib einfach unten – dann machen wir sie wieder auf."));
   const composer = h("form", { class: "composer", novalidate: true, onsubmit: async (e) => {
     e.preventDefault(); err.hidden = true;
     if (!text.value.trim() && !picker.count) { err.textContent = "Bitte schreibe etwas oder füge ein Foto hinzu."; err.hidden = false; return; }
@@ -289,9 +302,9 @@ async function ticketView(id) {
       const images = await picker.uploadAll();
       await api(`/tickets/${ticket.id}/comments`, { method: "POST", body: { text: text.value.trim(), images } });
       text.value = ""; picker.reset();
-      toast("Gesendet ✅");
+      toast("Gesendet");
       await refresh(true);
-    } catch (ex) { err.textContent = ex.message; err.hidden = false; } finally { send.disabled = false; send.textContent = "Senden ✉️"; }
+    } catch (ex) { err.textContent = ex.message; err.hidden = false; } finally { send.disabled = false; send.textContent = "Senden"; }
   } }, doneBanner, text, picker.el, err, h("div", { class: "row" }, send, doneBtn));
   composerHost.append(composer);
 
@@ -314,7 +327,7 @@ async function ticketView(id) {
           e.text ? h("div", { class: "text" }, e.text) : null, thumbsFor(e.images), h("div", { class: "time" }, fmtWhen(e.at))));
       } else if (e.kind === "status") {
         const s = STATUS[e.to];
-        thread.append(h("div", { class: "event" }, e.to === "erledigt" ? (e.by === "user" ? "Du hast das Problem als erledigt markiert ✅" : "Erledigt ✅") : `Neuer Stand: ${s.label}`, " · ", fmtWhen(e.at)));
+        thread.append(h("div", { class: "event" }, e.to === "erledigt" ? (e.by === "user" ? "Du hast das Problem als erledigt markiert" : "Erledigt") : `Neuer Stand: ${s.label}`, " · ", fmtWhen(e.at)));
       } else if (e.kind === "reopen") {
         thread.append(h("div", { class: "event" }, "Die Meldung ist wieder offen · ", fmtWhen(e.at)));
       }
@@ -329,7 +342,7 @@ async function ticketView(id) {
   draw(ticket, false);
   if (sessionStorage.getItem("mh_sent") === String(ticket.id)) {
     sessionStorage.removeItem("mh_sent");
-    thread.before(h("div", { class: "done-banner", role: "status" }, "Danke! Deine Meldung ist angekommen. ✅ Du bekommst hier Bescheid, sobald es etwas Neues gibt."));
+    thread.before(h("div", { class: "done-banner", role: "status" }, icon("checkCircle"), h("span", null, "Danke! Deine Meldung ist angekommen. Du bekommst hier Bescheid, sobald es etwas Neues gibt.")));
   }
   stopPoll = poll(() => refresh(false), 20000);
 }
