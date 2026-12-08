@@ -38,6 +38,10 @@ const created = [];
 
 // ---------------- Testdaten (nur über die vorhandene API)
 const make = async (category, description, body = {}) => { const r = await api(mama, "/tickets", { method: "POST", body: { category, description, ...body } }); assert.equal(r.status, 201, JSON.stringify(r.data)); created.push(r.data.ticket.id); return r.data.ticket.id; };
+const expectStatus = async (page, id, status) => { // Verschieben ist optimistisch: auf die Speicherung per API warten
+  for (let i = 0; i < 40; i++) { if ((await api(page, "/tickets/" + id)).data.ticket.status === status) return; await page.waitForTimeout(250); }
+  assert.equal((await api(page, "/tickets/" + id)).data.ticket.status, status);
+};
 const patch = (id, body) => api(admin, "/tickets/" + id, { method: "PATCH", body });
 const t1 = await make("drucker", "Drucker: Druckt nicht.\n\nDer Drucker im Flur druckt keine Seite mehr.", { triage: { sub: "drucker.nicht", steps: [{ key: "Drucker ist an", a: "Ja" }, { key: "Druckt vom PC", a: "Nein" }], tips: [{ title: "Computer neu starten", result: "half_nicht" }], guess: "Problem am PC oder Druckertreiber", urgent: false } });
 const t2 = await make("sonstiges", "Komische Nachricht: Ich habe auf einen Link geklickt.", { triage: { sub: "sonstiges.verdacht", steps: [{ key: "Auf den Link geklickt", a: "Ja" }], tips: [], guess: "Möglicher Betrugsversuch, bitte schnell prüfen", urgent: true } });
@@ -177,7 +181,7 @@ const wBefore = await countIn("wartet");
 await admin.locator(`.kcard[data-id="${t1}"]`).dragTo(admin.locator(".col.s-wartet .col-head"));
 await admin.waitForFunction(([id]) => document.querySelector(`.kcard[data-id="${id}"]`)?.closest(".col")?.dataset.status === "wartet", [t1]);
 assert.equal(await countIn("wartet"), wBefore + 1);
-assert.equal((await api(admin, "/tickets/" + t1)).data.ticket.status, "wartet"); ok("Drag-and-drop: Karte nach „Wartet auf Rückmeldung“, Status per API gespeichert");
+await expectStatus(admin, t1, "wartet"); ok("Drag-and-drop: Karte nach „Wartet auf Rückmeldung“, Status per API gespeichert");
 await shot(admin, "72-design-admin-nach-dnd-desktop");
 
 // Verschieben-Menü per Tastatur
@@ -191,7 +195,7 @@ assert.equal(await admin.locator(".menu").count(), 0); assert.equal(await admin.
 await admin.locator(`.kcard[data-id="${t5}"] .kc-more`).click();
 await admin.click(".menu-item.s-in_arbeit");
 await admin.waitForFunction(([id]) => document.querySelector(`.kcard[data-id="${id}"]`)?.closest(".col")?.dataset.status === "in_arbeit", [t5]);
-assert.equal((await api(admin, "/tickets/" + t5)).data.ticket.status, "in_arbeit"); ok("Verschieben-Menü: Klick auf Spalte ändert den Status");
+await expectStatus(admin, t5, "in_arbeit"); ok("Verschieben-Menü: Klick auf Spalte ändert den Status");
 
 // Suche & Filter
 await admin.fill("input[type=search]", "zzzqqq"); await admin.waitForTimeout(200);
@@ -268,7 +272,7 @@ for (const [label, opts, suffix] of [["390", iphone, "iphone"], ["360", narrow, 
   await shot(am, `82-design-admin-menue-${suffix}`);
   await am.click(".menu-item.s-wartet");
   await am.waitForFunction(([id]) => document.querySelector(`.kcard[data-id="${id}"]`)?.closest(".col")?.dataset.status === "wartet", [t4]);
-  assert.equal((await api(am, "/tickets/" + t4)).data.ticket.status, "wartet");
+  await expectStatus(am, t4, "wartet");
   // Filter-Umschalter
   await am.click(".filter-toggle"); await am.waitForSelector(".filter-panel:visible");
   await shot(am, `83-design-admin-filter-${suffix}`);
