@@ -287,6 +287,8 @@ async function boardView(ticketId) {
     buildView();
     await loadTickets();
     stop = poll(loadTickets, 30000);
+  } else {
+    await loadTickets().catch(() => {}); // beim Wechsel zwischen Übersicht und Detail aktuell halten
   }
   if (ticketId) { if (!drawerCtl) drawerCtl = makeDrawer(); await drawerCtl.open(ticketId); }
   else if (drawerCtl) { drawerCtl.destroy(); drawerCtl = null; }
