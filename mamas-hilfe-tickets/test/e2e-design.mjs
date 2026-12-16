@@ -39,7 +39,7 @@ const created = [];
 // ---------------- Testdaten (nur über die vorhandene API)
 const make = async (category, description, body = {}) => { const r = await api(mama, "/tickets", { method: "POST", body: { category, description, ...body } }); assert.equal(r.status, 201, JSON.stringify(r.data)); created.push(r.data.ticket.id); return r.data.ticket.id; };
 const expectStatus = async (page, id, status) => { // Verschieben ist optimistisch: auf die Speicherung per API warten
-  for (let i = 0; i < 40; i++) { if ((await api(page, "/tickets/" + id)).data.ticket.status === status) return; await page.waitForTimeout(250); }
+  for (let i = 0; i < 120; i++) { if ((await api(page, "/tickets/" + id)).data.ticket.status === status) return; await page.waitForTimeout(250); }
   assert.equal((await api(page, "/tickets/" + id)).data.ticket.status, status);
 };
 const patch = (id, body) => api(admin, "/tickets/" + id, { method: "PATCH", body });

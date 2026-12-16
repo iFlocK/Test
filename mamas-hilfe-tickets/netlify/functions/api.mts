@@ -253,8 +253,9 @@ async function getTicketRoute(id: string, role: Exclude<Role, null>) {
   const flag = role === "admin" ? "unreadByAdmin" : "unreadByUser";
   const view = viewTicket(t, role);
   if (t[flag]) {
-    t[flag] = false;
-    await saveTicket(t);
+    // Frisch nachladen, damit eine gleichzeitige Änderung (z. B. Statuswechsel) nicht überschrieben wird.
+    const fresh = await getTicket(id);
+    if (fresh && fresh[flag]) { fresh[flag] = false; await saveTicket(fresh); }
   }
   return json({ ticket: view });
 }
