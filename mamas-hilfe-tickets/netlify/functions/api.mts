@@ -162,7 +162,7 @@ async function createTicket(req: Request, origin: string, ctx: Context) {
   const title = firstLine.length > 70 ? firstLine.slice(0, 69).trimEnd() + "…" : firstLine;
   const t = {
     id: String(number), title, category, description, images,
-    status: "neu", priority: triage?.urgent ? "hoch" : "normal",
+    status: "neu", priority: triage?.urgent ? (triage.sub.startsWith("fernhilfe.") ? "dringend" : "hoch") : "normal",
     ...(triage ? { triage } : {}),
     createdAt: now(), updatedAt: now(),
     unreadByAdmin: true, unreadByUser: false, timeline: [] as any[],

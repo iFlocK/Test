@@ -87,6 +87,9 @@ export const CATEGORIES = {
   windows: { label: "Windows-PC", icon: "💻", ico: "monitor" },
   wlan: { label: "WLAN / Internet", icon: "📶", ico: "wifi" },
   drucker: { label: "Drucker", icon: "🖨️", ico: "printer" },
+  outlook: { label: "Outlook / E-Mail", icon: "✉️", ico: "mail" },
+  office: { label: "Word / Excel / Office", icon: "📄", ico: "file" },
+  fernhilfe: { label: "Fernhilfe (TeamViewer)", icon: "🖥️", ico: "remote" },
   sonstiges: { label: "Sonstiges", icon: "❓", ico: "help" },
 };
 

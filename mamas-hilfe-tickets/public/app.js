@@ -224,9 +224,11 @@ function ticketForm({ category: presetCat = "", sub = null, triage = null, picke
   const send = h("button", { class: "btn primary huge", type: "submit" }, icon("send"), "Abschicken");
   const tiles = h("div", { class: "tiles list", role: "radiogroup", "aria-label": "Wo ist das Problem?" },
     Object.entries(CATEGORIES).map(([key, cc]) => h("label", { class: "tile" },
-      h("input", { type: "radio", name: "cat", value: key, checked: key === presetCat, onchange: () => { category = key; } }),
+      h("input", { type: "radio", name: "cat", value: key, checked: key === presetCat, onchange: () => { category = key; syncPw(); } }),
       h("span", { class: "face" }, h("span", { class: "ico-tile" }, icon(cc.ico)), cc.label))));
 
+  const pwNote = h("div", { class: "info-box", id: "pw-note", role: "note", hidden: true }, icon("shield"), " Bitte schreibe hier niemals dein Passwort hin. Wir fragen dich nie danach.");
+  const syncPw = () => { pwNote.hidden = !(["outlook", "office", "fernhilfe"].includes(category) || ["sonstiges.konto", "sonstiges.email"].includes(sub?.id)); };
   const recap = triage ? h("details", { class: "recap" }, h("summary", null, "Das habe ich mir gemerkt"),
     h("ul", null, [h("li", null, `${c.label}: ${sub.label}`), ...triage.steps.map((s) => h("li", null, `${s.key}: ${s.a}`)), ...triage.tips.map((t) => h("li", null, `Tipp „${t.title}“: hat nicht geholfen`))])) : null;
 
@@ -253,11 +255,12 @@ function ticketForm({ category: presetCat = "", sub = null, triage = null, picke
       ? [h("div", { class: "chosen" }, h("span", { class: "ico-tile" }, icon(c.ico)), `${c.label}: ${sub.label}`), recap]
       : h("fieldset", null, h("legend", null, "1. Wo ist das Problem?"), tiles),
     h("fieldset", null, h("legend", null, h("label", { for: "desc" }, triage ? "Möchtest du noch etwas dazuschreiben?" : "2. Was ist passiert?")), text,
-      h("div", { class: "hint", id: "desc-hint" }, triage ? "Du kannst den Text unten ergänzen oder einfach gleich abschicken." : "Schreib einfach in eigenen Worten. Du kannst auch das Mikrofon auf der Tastatur benutzen und sprechen.")),
+      h("div", { class: "hint", id: "desc-hint" }, triage ? "Du kannst den Text unten ergänzen oder einfach gleich abschicken." : "Schreib einfach in eigenen Worten. Du kannst auch das Mikrofon auf der Tastatur benutzen und sprechen."), pwNote),
     h("fieldset", null, h("legend", null, triage ? "Fotos (wenn du magst)" : "3. Foto (wenn du magst)"), picker.el,
       h("div", { class: "hint" }, "Zum Beispiel ein Foto vom Bildschirm oder von einer Fehlermeldung.")),
     err, send
   );
+  syncPw();
   app.append(
     navbar(onBack ? h("button", { class: "back", type: "button", onclick: onBack }, icon("chevL"), "Zurück") : backLink(backHref)),
     h("h1", { class: "page-title" }, triage ? "Fast fertig" : "Neues Problem"),

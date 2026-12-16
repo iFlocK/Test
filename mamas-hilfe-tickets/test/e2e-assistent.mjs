@@ -55,20 +55,24 @@ await mama.waitForSelector("a.sub-link:has-text('Papierstau')");
 assert.equal(await mama.locator("a.sub-link").count(), 5); ok("Drucker: 5 Unterkategorien als große Kacheln");
 await shot(mama, "30-assistent-unterkategorien-iphone", true);
 await mama.click(`a.sub-link:has-text("Druckt nicht")`);
-await mama.waitForSelector("h1:has-text('Ist der Drucker eingeschaltet?')");
+await mama.waitForSelector("h1:has-text('Ist dein HP-Drucker eingeschaltet?')");
 await shot(mama, "31-assistent-frage-iphone", true);
 assert.ok(await mama.locator("button.opt:text-is('Weiß ich nicht')").count() === 1); ok("Frage mit großen Buttons und „Weiß ich nicht“");
 await opt("Ja");
-await mama.waitForSelector("h1:has-text('vom Handy aus drucken')");
+await mama.waitForSelector("h1:has-text('Touchdisplay')");
 await mama.click(".wiz-top button.back");
-await mama.waitForSelector("h1:has-text('Ist der Drucker eingeschaltet?')"); ok("Zurück-Button führt eine Frage zurück");
+await mama.waitForSelector("h1:has-text('Ist dein HP-Drucker eingeschaltet?')"); ok("Zurück-Button führt eine Frage zurück");
 await opt("Ja");
-await opt("Ja");   // druckt vom Handy
-await mama.waitForSelector("h1:has-text('vom Computer aus drucken')");
+await opt("Alles sieht normal aus");
+await mama.waitForSelector("h1:has-text('vom iPhone aus drucken')");
+await opt("Ja");   // druckt vom iPhone
+await mama.waitForSelector("h1:has-text('vom Windows-PC aus drucken')");
 await opt("Nein");
 await mama.waitForSelector("h1:has-text('Computer neu starten')");
 await shot(mama, "32-assistent-tipp-iphone", true);
 await mama.click("button:has-text('Hat nicht geholfen')");
+await mama.waitForSelector("h1:has-text('Drucker & Scanner')");
+await opt("Offline");
 await mama.waitForSelector("h1:has-text('Foto')");
 await mama.setInputFiles("input[type=file]", [`${IMG}/screenshot.png`]);
 await mama.waitForSelector(".picker .thumb");
@@ -149,6 +153,92 @@ await mama.click("button:has-text('Abschicken')");
 await mama.waitForSelector("text=Deine Meldung ist angekommen");
 const tidD = /ticket=(\d+)/.exec(mama.url())[1]; created.push(tidD);
 const d = (await adminApi("/tickets/" + tidD)).data.ticket; assert.equal(d.priority, "hoch"); assert.ok(d.triage.urgent); ok("Betrugsverdacht mit Eingabe: Ticket automatisch mit Priorität „Hoch“, #" + tidD);
+
+
+// ---------------- Outlook: Kann keine Mails senden, Tipp hilft nicht, Foto, Ticket (Windows-PC)
+await mama.goto(`${BASE}/?t=${TOKEN}`); await mama.waitForSelector("a.cta"); await mama.click("a.cta");
+await shot(mama, "43-assistent-kategorien-sechs-iphone", true);
+await mama.click(`a.tile-link:has-text("Outlook")`);
+await mama.waitForSelector("a.sub-link:has-text('Kalender')");
+assert.equal(await mama.locator("a.sub-link").count(), 11); ok("Outlook: 11 Unterkategorien");
+await shot(mama, "44-assistent-outlook-unterkategorien-iphone", true);
+await mama.click(`a.sub-link:has-text("Kann keine Mails senden")`);
+await mama.waitForSelector("h1:has-text('An welchem Gerät')");
+await shot(mama, "45-assistent-outlook-geraet-iphone", true);
+assert.equal(await mama.locator("button.opt").count(), 3); ok("Geräte-Frage kennt nur Windows-PC (Outlook-App) und iPhone (Mail-App) plus „Weiß ich nicht“");
+assert.equal(await mama.locator("button.opt:has-text('Outlook-App auf dem iPhone')").count(), 0);
+await opt("Windows-PC (Outlook-App)");
+await opt("Ja");
+await opt("Sie bleibt im Ordner „Postausgang“ hängen");
+await mama.waitForSelector("h1:has-text('Mail erneut senden')");
+await mama.click("button:has-text('Hat nicht geholfen')");
+await opt("Nein");   // große Anhänge
+await mama.waitForSelector("h1:has-text('Foto')");
+await mama.setInputFiles("input[type=file]", [`${IMG}/screenshot.png`]);
+await mama.waitForSelector(".picker .thumb");
+await mama.click("button:has-text('Weiter')");
+await mama.waitForSelector("h1:has-text('Fast fertig')");
+assert.ok(await mama.locator("#pw-note").isVisible()); ok("Ticketformular zeigt Hinweis „niemals Passwort hinschreiben“ bei Outlook");
+await shot(mama, "46-assistent-outlook-ticket-iphone", true);
+await mama.click("button:has-text('Abschicken')");
+await mama.waitForSelector("text=Deine Meldung ist angekommen");
+const tidO = /ticket=(\d+)/.exec(mama.url())[1]; created.push(tidO);
+await admin.goto(`${BASE}/admin/#/t/${tidO}`); await admin.waitForSelector(".triage");
+const triO = await admin.innerText(".triage");
+for (const part of ["Outlook / E-Mail, Kann keine Mails senden", "Windows-PC (Outlook-App)", "Mail erneut senden", "Fehlermeldung als Foto"]) assert.ok(triO.includes(part), "fehlt: " + part + "\n" + triO);
+ok("Outlook-Pfad: Admin sieht Eingrenzung, Ticket #" + tidO);
+await shot(admin, "47-admin-outlook-eingrenzung-desktop", true);
+
+// iPhone-Pfad (Mail-App von Apple): Tipp zeigt iPhone-Wege, keine Outlook-iPhone-App
+await startWizard("Outlook", "Kann keine Mails empfangen");
+await opt("iPhone (Mail-App von Apple)");
+await opt("Ja");
+await opt("Ja");
+await mama.waitForSelector("h1:has-text('Outlook aktualisieren')");
+const tipTxt = await mama.innerText("#app");
+assert.ok(tipTxt.includes("Am iPhone: Ziehe die Mail-Liste") && !tipTxt.includes("Outlook-App auf dem iPhone")); ok("Outlook iPhone: Tipp nennt nur die Mail-App von Apple");
+
+// Betrugspfad Outlook: Link geklickt -> Priorität Hoch, Betrugsverdacht
+await startWizard("Outlook", "Verdächtige Mail");
+await mama.waitForSelector("h1:has-text('komisch')");
+await shot(mama, "48-assistent-outlook-verdacht-iphone", true);
+await opt("Ich soll auf einen Link klicken");
+await opt("Ja");
+await mama.waitForSelector("h1:has-text('Foto')");
+await mama.click("button:has-text('Weiter')");
+await mama.waitForSelector("h1:has-text('Fast fertig')");
+await mama.click("button:has-text('Abschicken')");
+await mama.waitForSelector("text=Deine Meldung ist angekommen");
+const tidV = /ticket=(\d+)/.exec(mama.url())[1]; created.push(tidV);
+const v = (await adminApi("/tickets/" + tidV)).data.ticket; assert.equal(v.priority, "hoch"); assert.ok(v.triage.urgent); assert.equal(v.triage.sub, "outlook.verdacht");
+await admin.goto(`${BASE}/admin/#/`); await admin.waitForSelector(`.kcard[data-id="${tidV}"]`);
+assert.ok((await admin.innerText(`.kcard[data-id="${tidV}"]`)).includes("Betrugsverdacht")); ok("Outlook-Betrugspfad: Priorität Hoch, Kanban-Karte „Betrugsverdacht“, #" + tidV);
+await shot(admin, "49-admin-board-betrug-desktop");
+
+// Fernhilfe: Fremder hat Zugriff -> Priorität Dringend
+await startWizard("Fernhilfe", "Jemand Fremdes");
+await opt("Ich habe jemand Fremdem ID oder Passwort gesagt");
+await opt("Ja, gerade eben noch");
+await mama.waitForSelector("h1:has-text('Fast fertig')");
+await mama.click("button:has-text('Abschicken')");
+await mama.waitForSelector("text=Deine Meldung ist angekommen");
+const tidF = /ticket=(\d+)/.exec(mama.url())[1]; created.push(tidF);
+const fh = (await adminApi("/tickets/" + tidF)).data.ticket; assert.equal(fh.priority, "dringend"); ok("Fernhilfe-Betrugspfad: Priorität Dringend, #" + tidF);
+
+// Fernhilfe „Bitte helfen“: kein Passwortfeld, Hinweis zum PC anlassen
+await startWizard("Fernhilfe", "Bitte per Fernzugriff helfen");
+await mama.waitForSelector("h1:has-text('Wobei')");
+assert.ok((await mama.innerText("#app")).includes("NIEMALS")); 
+await opt("Etwas am PC funktioniert nicht"); await opt("Ja");
+await mama.waitForSelector("h1:has-text('Wann passt es')");
+assert.ok((await mama.innerText("#app")).includes("Lass den PC bitte an")); assert.equal(await mama.locator("input[type=password]").count(), 0); ok("Fernhilfe: Sicherheitshinweis, PC-anlassen-Hinweis, kein Passwortfeld");
+
+// Office: Datei gesperrt
+await startWizard("Word", "Datei lässt sich nicht öffnen");
+await opt("Word");
+await mama.waitForSelector("h1:has-text('Was geht nicht')");
+await opt("Meldung „Datei ist gesperrt“");
+await mama.waitForSelector("h1:has-text('Datei ist gesperrt')"); ok("Office: „Datei ist gesperrt“ führt zum Tipp (ohne Löschschritte)");
 
 // ---------------- HTML-Einschleusung in der Eingrenzung
 const xss = await mama.evaluate(async () => {

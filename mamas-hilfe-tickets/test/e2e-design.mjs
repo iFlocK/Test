@@ -101,15 +101,16 @@ await mama.click("button.opt:text-is('Ja')");
 await mama.waitForSelector("h1.wiz-q");
 const p1 = +(await mama.getAttribute(".progress", "aria-valuenow"));
 assert.ok(p1 > p0, `Fortschritt steigt (${p0} -> ${p1})`); ok(`Fortschrittsanzeige wächst (${p0}% -> ${p1}%)`);
-await mama.click(".wiz-top button.back"); await mama.waitForSelector("h1:has-text('Ist der Drucker eingeschaltet?')");
+await mama.click(".wiz-top button.back"); await mama.waitForSelector("h1:has-text('Ist dein HP-Drucker eingeschaltet?')");
 assert.equal(+(await mama.getAttribute(".progress", "aria-valuenow")), p0); ok("Zurück-Button führt zur vorigen Frage");
 // bis zum Tipp: Ja, Ja, Nein
-await mama.click("button.opt:text-is('Ja')"); await mama.click("button.opt:text-is('Ja')");
+await mama.click("button.opt:text-is('Ja')"); await mama.click("button.opt:text-is('Alles sieht normal aus')"); await mama.click("button.opt:text-is('Ja')");
 await mama.waitForSelector("h1.wiz-q"); await mama.click("button.opt:text-is('Nein')");
 await mama.waitForSelector(".tip-card");
 await shot(mama, "54-design-mama-tipp-hell", true);
 a = await audit(mama); assert.ok(a.small.length === 0 && a.targets.length === 0 && a.contrast.length === 0, JSON.stringify(a)); ok("Mama Tipp: Schrift, Touch-Ziele und Kontrast in Ordnung");
 await mama.click("button:has-text('Hat nicht geholfen')");
+await mama.click("button.opt:text-is('Offline')");
 await mama.waitForSelector("h1:has-text('Foto')");
 await shot(mama, "55-design-mama-foto-hell", true);
 await mama.click("button:has-text('Weiter')");
@@ -150,6 +151,17 @@ for (const [name, hash, sel] of [["start", "", ".ticket-card"], ["unter", "#new/
   a = await audit(m360); assert.equal(a.overflow, false, name + " scrollt horizontal"); assert.ok(a.small.length === 0 && a.targets.length === 0, name + JSON.stringify(a));
 }
 ok("Mama 360 px: fünf Ansichten ohne horizontales Scrollen, Schrift und Touch-Ziele in Ordnung");
+
+// Kategorieliste mit 8 Einträgen und neue Unterkategorien (Outlook, Office, Fernhilfe)
+const m390 = await mk(iphone, "mama-390-neu"); const mdesk = await mk(desk, "mama-desktop-neu");
+for (const [pg, tag] of [[m390, "390"], [m360, "360"], [mdesk, "desktop"]]) {
+  for (const [name, hash, sel] of [["kategorien", "#new", "a.tile-link"], ["outlook", "#new/outlook", "a.sub-link"], ["office", "#new/office", "a.sub-link"], ["fernhilfe", "#new/fernhilfe", "a.sub-link"], ["outlook-frage", "#new/outlook.senden", "h1.wiz-q"], ["verdacht", "#new/outlook.verdacht", "h1.wiz-q"]]) {
+    await pg.goto(`${BASE}/?t=${TOKEN}${hash}`); await pg.waitForSelector(sel);
+    await shot(pg, `64-design-neu-${name}-${tag}`, true);
+    const aa = await audit(pg); assert.equal(aa.overflow, false, name + " " + tag + " scrollt horizontal"); assert.ok(aa.small.length === 0 && aa.targets.length === 0 && aa.contrast.length === 0, name + " " + tag + JSON.stringify(aa));
+  }
+}
+await m390.goto(`${BASE}/?t=${TOKEN}#new`); await m390.waitForSelector("a.tile-link"); assert.equal(await m390.locator("a.tile-link").count(), 8); ok("Kategorieliste mit 8 Einträgen, neue Ansichten bei 390, 360 und Desktop ohne Überlauf, mit gutem Kontrast");
 
 // reduced motion
 const mrm = await mk({ ...iphone, reducedMotion: "reduce" }, "mama-rm");
@@ -291,7 +303,7 @@ for (const [label, opts, suffix] of [["390", iphone, "iphone"], ["360", narrow, 
 
 // ---------------- Service Worker und Icons
 const swv = await (await fetch(`${BASE}/sw.js`)).text();
-assert.match(swv, /mh-shell-v3/); assert.match(swv, /\/tokens\.css/); assert.match(swv, /\/icons\.js/); ok("Service Worker: Cache-Version v3, neue Dateien im Cache");
+assert.match(swv, /mh-shell-v4/); assert.match(swv, /\/tokens\.css/); assert.match(swv, /\/icons\.js/); ok("Service Worker: Cache-Version v4, neue Dateien im Cache");
 
 // ---------------- Aufräumen
 if (process.env.KEEP !== "1") {

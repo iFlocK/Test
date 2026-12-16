@@ -125,6 +125,17 @@ r = await call(admin, "GET", `/tickets/${id}`); assert.equal(r.status, 404); ok(
   r = await mk("sonstiges", { sub: "sonstiges.verdacht", steps: [{ key: "Geklickt", a: "Ja" }], tips: [], guess: "Betrug", urgent: true }); assert.equal(r.status, 201); created.push(r.data.ticket.id);
   r = await call(admin, "GET", "/tickets/" + r.data.ticket.id); assert.equal(r.data.ticket.priority, "hoch"); ok("dringende Eingrenzung setzt Priorität 'Hoch'");
 
+  // neue Kategorien: Outlook, Office, Fernhilfe
+  for (const [cat, sub] of [["outlook", "outlook.senden"], ["office", "office.datei"], ["fernhilfe", "fernhilfe.bitte"]]) {
+    r = await mk(cat, { sub, steps: [{ key: "Test", a: "Ja" }], tips: [], guess: "Test", urgent: false }); assert.equal(r.status, 201, cat); created.push(r.data.ticket.id);
+    const g2 = (await call(admin, "GET", "/tickets/" + r.data.ticket.id)).data.ticket; assert.equal(g2.category, cat); assert.ok(g2.triage.subLabel);
+  }
+  r = await mk("outlook", { sub: "drucker.nicht", steps: [], tips: [], guess: "x", urgent: false }); assert.equal(r.status, 400); ok("Kategorien Outlook, Office, Fernhilfe: Tickets mit Eingrenzung, falsche Kategorie/Unterkategorie abgelehnt");
+  r = await mk("outlook", { sub: "outlook.verdacht", steps: [{ key: "Geklickt", a: "Ja" }], tips: [], guess: "Betrug", urgent: true }); assert.equal(r.status, 201); created.push(r.data.ticket.id);
+  assert.equal((await call(admin, "GET", "/tickets/" + r.data.ticket.id)).data.ticket.priority, "hoch"); ok("Outlook-Betrugspfad: Priorität 'Hoch'");
+  r = await mk("fernhilfe", { sub: "fernhilfe.fremder", steps: [{ key: "Was", a: "Ja" }], tips: [], guess: "Betrug", urgent: true }); assert.equal(r.status, 201); created.push(r.data.ticket.id);
+  assert.equal((await call(admin, "GET", "/tickets/" + r.data.ticket.id)).data.ticket.priority, "dringend"); ok("Fernhilfe-Betrugspfad: Priorität 'Dringend'");
+
   r = await mk("drucker", { ...tri, steps: [{ key: "Test", a: "<img src=x onerror=alert(1)>" }] }); assert.equal(r.status, 201); created.push(r.data.ticket.id);
   r = await call(admin, "GET", "/tickets/" + r.data.ticket.id); assert.equal(r.data.ticket.triage.steps[0].a, "<img src=x onerror=alert(1)>"); ok("HTML in Eingrenzung bleibt Text (Anzeige per textContent, siehe E2E-Test)");
 

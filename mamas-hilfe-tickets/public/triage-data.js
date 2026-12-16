@@ -20,34 +20,80 @@ export default {
       "an": {
        "type": "q",
        "key": "Drucker ist an",
-       "text": "Ist der Drucker eingeschaltet?",
+       "text": "Ist dein HP-Drucker eingeschaltet?",
        "options": [
         [
          "Ja",
-         "handy"
+         "disp"
         ],
         [
          "Nein",
          "t_strom"
         ]
        ],
-       "skip": "handy",
-       "hint": "Leuchtet ein Lämpchen oder ein Display?"
+       "skip": "disp",
+       "hint": "Das Touchdisplay vorne am HP-Drucker ist hell, wenn er an ist."
       },
       "t_strom": {
        "type": "tip",
        "title": "Drucker einschalten",
        "steps": [
         "Schau, ob der Stecker in der Steckdose steckt und hinten im Drucker.",
-        "Drücke den Einschalt-Knopf am Drucker.",
-        "Warte eine Minute."
+        "Drücke den Ein/Aus-Knopf am HP-Drucker.",
+        "Warte eine Minute, bis das Display hell ist."
+       ],
+       "next": "disp"
+      },
+      "disp": {
+       "type": "q",
+       "key": "Display-Meldung",
+       "text": "Was zeigt das Touchdisplay deines HP-Druckers?",
+       "options": [
+        [
+         "Eine Meldung oder Fehlermeldung",
+         "ph_disp"
+        ],
+        [
+         "Das WLAN-Symbol blinkt oder fehlt",
+         "t_wlan"
+        ],
+        [
+         "Alles sieht normal aus",
+         "handy"
+        ],
+        [
+         "Das Display bleibt dunkel",
+         "e_strom"
+        ]
+       ],
+       "skip": "handy",
+       "hint": "Das WLAN-Symbol ist meist ein kleines Funk-Zeichen oben im Display. Wenn du es nicht findest, wähle „Alles sieht normal aus“."
+      },
+      "ph_disp": {
+       "type": "photo",
+       "text": "Mach bitte ein Foto vom Display mit der Meldung, so dass man den Text lesen kann.",
+       "next": "e_disp"
+      },
+      "e_disp": {
+       "type": "end",
+       "guess": "HP-Drucker zeigt eine Display-Meldung: Meldung lesen (Foto), zum Beispiel Patrone, Papier oder Gerätefehler, evtl. Hinweis zu Instant Ink"
+      },
+      "t_wlan": {
+       "type": "tip",
+       "title": "WLAN des Druckers prüfen",
+       "steps": [
+        "Prüfe am iPhone unter Einstellungen › WLAN, dass es im selben WLAN ist wie dein Drucker.",
+        "Schalte den Drucker mit dem Ein/Aus-Knopf aus, warte 10 Sekunden und schalte ihn wieder ein.",
+        "Warte danach zwei Minuten, bis das WLAN-Symbol ruhig leuchtet.",
+        "Gab es einen Stromausfall oder wurde der Router neu gestartet? Dann warte fünf Minuten, bis alles wieder verbunden ist.",
+        "Ändere nichts in den Einstellungen des Druckers und setze nichts zurück."
        ],
        "next": "handy"
       },
       "handy": {
        "type": "q",
        "key": "Druckt vom Handy",
-       "text": "Kannst du vom Handy aus drucken?",
+       "text": "Kannst du vom iPhone aus drucken (Teilen-Menü › Drucken oder HP Smart-App)?",
        "options": [
         [
          "Ja",
@@ -64,7 +110,7 @@ export default {
       "pc1": {
        "type": "q",
        "key": "Druckt vom PC",
-       "text": "Kannst du vom Computer aus drucken?",
+       "text": "Kannst du vom Windows-PC aus drucken?",
        "options": [
         [
          "Ja",
@@ -83,27 +129,54 @@ export default {
        "steps": [
         "Speichere deine Arbeit.",
         "Starte den Computer neu: Start-Knopf, dann Ein/Aus, dann „Neu starten“.",
-        "Versuche danach noch einmal zu drucken."
+        "Öffne danach Start › Einstellungen › Bluetooth & Geräte › Drucker & Scanner. Dort sollte dein HP-Drucker stehen.",
+        "Versuche noch einmal zu drucken.",
+        "Entferne oder installiere dabei nichts, das machen wir bei Bedarf gemeinsam."
        ],
-       "next": "ph_pc"
+       "next": "off"
+      },
+      "off": {
+       "type": "q",
+       "key": "Druckerstatus am PC",
+       "text": "Was steht bei deinem HP-Drucker in der Liste „Drucker & Scanner“?",
+       "options": [
+        [
+         "Offline",
+         "ph_pc"
+        ],
+        [
+         "Fehler",
+         "ph_pc"
+        ],
+        [
+         "Der Drucker steht nicht in der Liste",
+         "ph_pc"
+        ],
+        [
+         "Nichts davon",
+         "ph_pc"
+        ]
+       ],
+       "skip": "ph_pc",
+       "hint": "Klicke den Drucker einmal an, dann steht oft ein Hinweis darunter."
       },
       "ph_pc": {
        "type": "photo",
-       "text": "Kommt am Computer eine Fehlermeldung beim Drucken? Dann mach bitte ein Foto davon.",
+       "text": "Kommt am Computer eine Fehlermeldung beim Drucken, oder steht „Offline“ oder „Fehler“ da? Dann mach bitte ein Foto oder Bildschirmfoto davon.",
        "next": "e_pc"
       },
       "e_pc": {
        "type": "end",
-       "guess": "Handy druckt, PC nicht: Problem am PC (Druckertreiber, falscher Drucker ausgewählt oder Druckauftrag hängt)"
+       "guess": "Handy druckt, PC nicht: Problem am PC (Druckerverbindung offline, falscher Drucker ausgewählt, Treiber oder hängender Druckauftrag)"
       },
       "e_kurz": {
        "type": "end",
-       "guess": "Druckt vom Handy und vom PC: vermutlich war es nur ein einzelnes Dokument oder ein kurzes Problem"
+       "guess": "Druckt vom iPhone und vom PC: vermutlich war es nur ein einzelnes Dokument oder ein kurzes Problem"
       },
       "pc2": {
        "type": "q",
        "key": "Druckt vom PC",
-       "text": "Kannst du vom Computer aus drucken?",
+       "text": "Kannst du vom Windows-PC aus drucken?",
        "options": [
         [
          "Ja",
@@ -111,53 +184,54 @@ export default {
         ],
         [
          "Nein",
-         "lampe"
-        ]
-       ],
-       "skip": "lampe"
-      },
-      "t_handywlan": {
-       "type": "tip",
-       "title": "Handy mit dem WLAN verbinden",
-       "steps": [
-        "Prüfe, ob der Flugmodus aus ist.",
-        "Prüfe, ob das Handy im selben WLAN ist wie der Drucker (Einstellungen, WLAN).",
-        "Schalte das WLAN am Handy aus und wieder an."
-       ],
-       "next": "e_handy"
-      },
-      "e_handy": {
-       "type": "end",
-       "guess": "PC druckt, Handy nicht: Handy findet den Drucker nicht (WLAN oder Druckfunktion am Handy)"
-      },
-      "lampe": {
-       "type": "q",
-       "key": "Lämpchen am Drucker",
-       "text": "Wie leuchten die Lämpchen am Drucker?",
-       "options": [
-        [
-         "Grün oder ruhig",
          "t_neustart"
-        ],
-        [
-         "Rot, orange oder blinkend",
-         "ph_lamp"
-        ],
-        [
-         "Gar keins, alles dunkel",
-         "e_strom"
         ]
        ],
        "skip": "t_neustart"
+      },
+      "t_handywlan": {
+       "type": "tip",
+       "title": "iPhone mit dem WLAN verbinden",
+       "steps": [
+        "Prüfe, ob der Flugmodus aus ist.",
+        "Prüfe unter Einstellungen › WLAN, dass das iPhone im selben WLAN ist wie der Drucker.",
+        "Schalte das WLAN am iPhone aus und wieder an.",
+        "Versuche es mit dem Teilen-Menü (Viereck mit Pfeil) › Drucken, oder öffne die HP Smart-App."
+       ],
+       "next": "airp"
+      },
+      "airp": {
+       "type": "q",
+       "key": "Drucker auf dem iPhone sichtbar",
+       "text": "Findet das iPhone deinen HP-Drucker beim Drucken (Teilen-Menü › Drucken › Drucker)?",
+       "options": [
+        [
+         "Ja",
+         "e_handy2"
+        ],
+        [
+         "Nein",
+         "e_handy"
+        ]
+       ],
+       "skip": "e_handy"
+      },
+      "e_handy": {
+       "type": "end",
+       "guess": "PC druckt, Handy nicht: iPhone findet den HP-Drucker nicht (WLAN oder AirPrint/HP Smart am iPhone)"
+      },
+      "e_handy2": {
+       "type": "end",
+       "guess": "PC druckt, Handy nicht: iPhone findet den Drucker, druckt aber nicht (Dokument, App oder Druckauftrag am iPhone)"
       },
       "t_neustart": {
        "type": "tip",
        "title": "Drucker aus- und wieder anschalten",
        "steps": [
-        "Schalte den Drucker aus.",
+        "Schalte den HP-Drucker mit dem Ein/Aus-Knopf aus.",
         "Ziehe den Stecker und warte 10 Sekunden.",
         "Stecker wieder hinein, Drucker einschalten.",
-        "Warte eine Minute und drucke dann noch einmal."
+        "Warte zwei Minuten und drucke dann noch einmal."
        ],
        "next": "papier"
       },
@@ -194,20 +268,11 @@ export default {
       },
       "e_ganz": {
        "type": "end",
-       "guess": "Weder Handy noch PC können drucken, Neustart half nicht: Problem am Drucker (Tinte/Toner, Papier oder Gerätefehler)"
-      },
-      "ph_lamp": {
-       "type": "photo",
-       "text": "Mach bitte ein Foto vom Drucker, so dass man die Lämpchen sieht.",
-       "next": "e_lamp"
-      },
-      "e_lamp": {
-       "type": "end",
-       "guess": "Fehleranzeige am Drucker (rot/orange/blinkend): Tinte/Toner leer, Papierstau oder Gerätefehler"
+       "guess": "Weder iPhone noch PC können drucken, Neustart half nicht: Problem am Drucker (Tinte/Patrone, Papier, WLAN oder Gerätefehler)"
       },
       "e_strom": {
        "type": "end",
-       "guess": "Drucker bleibt dunkel: Strom, Netzteil oder Gerät defekt"
+       "guess": "HP-Drucker bleibt dunkel: Strom, Netzteil oder Gerät defekt"
       }
      }
     },
@@ -243,12 +308,12 @@ export default {
       },
       "tinte": {
        "type": "q",
-       "key": "Tinte/Toner fast leer",
-       "text": "Ist die Tinte oder der Toner fast leer?",
+       "key": "Tinte fast leer",
+       "text": "Zeigt dein HP-Drucker eine Meldung zu Tinte oder Patrone (zum Beispiel leer, falsch oder ein Instant-Ink-Hinweis)?",
        "options": [
         [
          "Ja",
-         "e_tinte"
+         "ph_t"
         ],
         [
          "Nein",
@@ -256,14 +321,19 @@ export default {
         ]
        ],
        "skip": "t_test",
-       "hint": "Oft zeigt der Drucker dazu eine Meldung oder ein Lämpchen."
+       "hint": "Die Meldung erscheint auf dem Touchdisplay, manchmal auch in der HP Smart-App auf dem iPhone."
+      },
+      "ph_t": {
+       "type": "photo",
+       "text": "Mach bitte ein Foto vom Display mit der Meldung, so dass man den Text lesen kann.",
+       "next": "e_tinte"
       },
       "t_test": {
        "type": "tip",
        "title": "Drucker aus- und anschalten, Testseite",
        "steps": [
         "Schalte den Drucker aus und wieder an.",
-        "Drucke eine einfache Seite (zum Beispiel aus einem Textprogramm).",
+        "Drucke eine einfache Seite (zum Beispiel aus Word).",
         "Schau, ob es immer noch schlecht aussieht."
        ],
        "next": "wann"
@@ -300,11 +370,11 @@ export default {
       },
       "e_tinte": {
        "type": "end",
-       "guess": "Tinte oder Toner ist (fast) leer: neue Patrone nötig"
+       "guess": "Tinte ist (fast) leer oder Patrone wird gemeldet: neue Patrone nötig oder Instant-Ink-Hinweis prüfen"
       },
       "e_kopf": {
        "type": "end",
-       "guess": "Druckkopf verschmutzt oder Düsen eingetrocknet: Reinigung oder neue Patrone nötig"
+       "guess": "Druckkopf verschmutzt oder Tinte eingetrocknet: Reinigung oder neue Patrone nötig (nicht von Mama im Menü)"
       }
      }
     },
@@ -317,7 +387,7 @@ export default {
       "sicht": {
        "type": "q",
        "key": "Papier sichtbar",
-       "text": "Kannst du das eingeklemmte Papier sehen?",
+       "text": "Kannst du das eingeklemmte Papier im HP-Drucker sehen?",
        "options": [
         [
          "Ja",
@@ -443,7 +513,7 @@ export default {
          "druckt"
         ],
         [
-         "Scannen zum Computer",
+         "Scannen zum Computer oder iPhone",
          "druckt"
         ],
         [
@@ -456,7 +526,7 @@ export default {
       "druckt": {
        "type": "q",
        "key": "Drucken geht",
-       "text": "Druckt der Drucker normal?",
+       "text": "Druckt dein HP-Drucker normal?",
        "options": [
         [
          "Ja",
@@ -473,9 +543,9 @@ export default {
        "type": "tip",
        "title": "Vorlage richtig auflegen",
        "steps": [
-        "Lege das Blatt mit der Schrift nach unten auf das Glas.",
+        "Öffne den Scannerdeckel und lege das Blatt mit der Schrift nach unten auf das Glas.",
         "Schließe den Deckel.",
-        "Drücke am Drucker auf Kopieren oder starte das Scannen noch einmal."
+        "Drücke am Display auf Kopieren, oder starte das Scannen noch einmal (am iPhone in der HP Smart-App, am PC über Start, falls HP Smart dort installiert ist)."
        ],
        "next": "t_neu"
       },
@@ -496,7 +566,7 @@ export default {
       },
       "e_sc": {
        "type": "end",
-       "guess": "Drucken geht, Scannen/Kopieren nicht: Verbindung oder Scan-Programm am PC, oder Scanner/Glas verschmutzt"
+       "guess": "Drucken geht, Scannen/Kopieren nicht: Verbindung oder Scan-Programm am PC bzw. HP Smart am iPhone, oder Scanner-Glas verschmutzt"
       },
       "e_gen": {
        "type": "end",
@@ -2963,7 +3033,7 @@ export default {
    "subs": [
     {
      "id": "sonstiges.email",
-     "label": "E-Mail",
+     "label": "E-Mail (anderes Programm, nicht Outlook)",
      "icon": "✉️",
      "start": "was",
      "nodes": {
@@ -2989,7 +3059,8 @@ export default {
          "scam"
         ]
        ],
-       "skip": "net"
+       "skip": "net",
+       "hint": "Du benutzt Outlook? Dann gehe bitte zurück und wähle oben „Outlook / E-Mail“. Hier geht es um andere E-Mail-Programme."
       },
       "net": {
        "type": "q",
@@ -3586,6 +3657,2452 @@ export default {
       "a_e": {
        "type": "end",
        "guess": "Anderes Problem (Sonstiges): Eingrenzung unklar, bitte die Beschreibung lesen"
+      }
+     }
+    }
+   ]
+  },
+  "outlook": {
+   "subs": [
+    {
+     "id": "outlook.empfang",
+     "label": "Kann keine Mails empfangen",
+     "icon": "📥",
+     "start": "o_which",
+     "nodes": {
+      "o_which": {
+       "type": "q",
+       "key": "Gerät",
+       "text": "An welchem Gerät hast du das Problem?",
+       "options": [
+        [
+         "Windows-PC (Outlook-App)",
+         "net"
+        ],
+        [
+         "iPhone (Mail-App von Apple)",
+         "net"
+        ]
+       ],
+       "skip": "net",
+       "hint": "Windows-PC: das Programm „Outlook“ mit dem blauen „O“-Symbol. iPhone: die Mail-App von Apple, ein blauer Umschlag auf weißem Grund. Betrifft es beides, wähle das Gerät, an dem es gerade passiert."
+      },
+      "net": {
+       "type": "q",
+       "key": "Internet geht",
+       "text": "Kannst du am selben Gerät eine Webseite öffnen (zum Beispiel eine Nachrichtenseite)?",
+       "options": [
+        [
+         "Ja",
+         "other"
+        ],
+        [
+         "Nein",
+         "e_net"
+        ]
+       ],
+       "skip": "other"
+      },
+      "e_net": {
+       "type": "end",
+       "guess": "Outlook kann keine Mails holen, weil das Internet fehlt: erst die Internetverbindung prüfen (siehe WLAN / Internet)"
+      },
+      "other": {
+       "type": "q",
+       "key": "Mails auf anderem Gerät",
+       "text": "Kommen neue Mails auf einem anderen Gerät oder im Browser (outlook.com) an?",
+       "options": [
+        [
+         "Ja",
+         "t_sync"
+        ],
+        [
+         "Nein",
+         "voll"
+        ]
+       ],
+       "skip": "voll",
+       "hint": "Zum Beispiel: Auf dem iPhone kommen Mails an, am PC nicht (oder umgekehrt)."
+      },
+      "t_sync": {
+       "type": "tip",
+       "title": "Outlook aktualisieren und neu starten",
+       "steps": [
+        "Am Windows-PC: Klicke oben auf „Senden/Empfangen“ in der Outlook-App.",
+        "Am iPhone: Ziehe die Mail-Liste mit dem Finger nach unten und lasse los.",
+        "Schließe Outlook ganz (Windows: oben rechts das X) und öffne es neu (Startmenü, „Outlook“ eintippen).",
+        "Schau auch in den Ordner „Junk-E-Mail“ (Spam) nach den fehlenden Mails."
+       ],
+       "next": "chg"
+      },
+      "chg": {
+       "type": "q",
+       "key": "Vorher etwas geändert",
+       "text": "Wurde kurz davor etwas verändert?",
+       "options": [
+        [
+         "Ja, ein Update",
+         "ph_a"
+        ],
+        [
+         "Ja, neues Gerät oder neues Passwort",
+         "ph_a"
+        ],
+        [
+         "Nein, nichts",
+         "ph_a"
+        ]
+       ],
+       "skip": "ph_a",
+       "hint": "Zum Beispiel ein Windows-Update, ein iPhone-Update, ein neues Gerät oder ein geändertes Passwort."
+      },
+      "ph_a": {
+       "type": "photo",
+       "text": "Kommt eine Fehlermeldung? Dann mach bitte ein Foto oder Bildschirmfoto davon.",
+       "next": "e_dev"
+      },
+      "e_dev": {
+       "type": "end",
+       "guess": "Mails kommen auf einem Gerät an, auf diesem nicht: Synchronisierung oder Konto-Einstellung in Outlook auf diesem Gerät prüfen"
+      },
+      "voll": {
+       "type": "q",
+       "key": "Postfach voll",
+       "text": "Kommt eine Meldung wie „Postfach voll“ oder „Speicherplatz“?",
+       "options": [
+        [
+         "Ja",
+         "e_voll"
+        ],
+        [
+         "Nein",
+         "ph_k"
+        ]
+       ],
+       "skip": "ph_k"
+      },
+      "e_voll": {
+       "type": "end",
+       "guess": "Kein Mailempfang auf keinem Gerät, Meldung Postfach voll: Speicher erweitern oder Postfach aufräumen (siehe „Postfach voll“)"
+      },
+      "ph_k": {
+       "type": "photo",
+       "text": "Kommt eine Meldung oder Anmeldeaufforderung? Dann mach bitte ein Foto oder Bildschirmfoto davon.",
+       "next": "e_k"
+      },
+      "e_k": {
+       "type": "end",
+       "guess": "Keine neuen Mails auf keinem Gerät, kein volles Postfach: Konto-Problem beim Anbieter (Anmeldung, Sperre oder Störung)"
+      }
+     }
+    },
+    {
+     "id": "outlook.senden",
+     "label": "Kann keine Mails senden (bleibt im Postausgang)",
+     "icon": "📤",
+     "start": "o_which",
+     "nodes": {
+      "o_which": {
+       "type": "q",
+       "key": "Gerät",
+       "text": "An welchem Gerät hast du das Problem?",
+       "options": [
+        [
+         "Windows-PC (Outlook-App)",
+         "net"
+        ],
+        [
+         "iPhone (Mail-App von Apple)",
+         "net"
+        ]
+       ],
+       "skip": "net",
+       "hint": "Windows-PC: das Programm „Outlook“ mit dem blauen „O“-Symbol. iPhone: die Mail-App von Apple, ein blauer Umschlag auf weißem Grund. Betrifft es beides, wähle das Gerät, an dem es gerade passiert."
+      },
+      "net": {
+       "type": "q",
+       "key": "Internet geht",
+       "text": "Kannst du am selben Gerät eine Webseite öffnen (zum Beispiel eine Nachrichtenseite)?",
+       "options": [
+        [
+         "Ja",
+         "post"
+        ],
+        [
+         "Nein",
+         "e_net"
+        ]
+       ],
+       "skip": "post"
+      },
+      "e_net": {
+       "type": "end",
+       "guess": "Outlook kann nicht senden, weil das Internet fehlt: erst die Internetverbindung prüfen (siehe WLAN / Internet)"
+      },
+      "post": {
+       "type": "q",
+       "key": "Postausgang",
+       "text": "Was passiert mit der Mail?",
+       "options": [
+        [
+         "Sie bleibt im Ordner „Postausgang“ hängen",
+         "t_post"
+        ],
+        [
+         "Es kommt eine Fehlermeldung",
+         "ph_err"
+        ],
+        [
+         "Sie geht weg, kommt aber nicht an",
+         "adr"
+        ]
+       ],
+       "skip": "t_post",
+       "hint": "Der Ordner „Postausgang“ steht links in der Liste der Ordner (am iPhone: Ordner-Übersicht)."
+      },
+      "t_post": {
+       "type": "tip",
+       "title": "Mail erneut senden",
+       "steps": [
+        "Am Windows-PC: Klicke oben auf „Senden/Empfangen“. Prüfe unter „Senden/Empfangen“, dass „Offline arbeiten“ nicht dunkel hinterlegt ist.",
+        "Am iPhone: Öffne den Postausgang und tippe die Mail an, dann auf „Senden“.",
+        "Schließe Outlook ganz und öffne es neu, dann warte eine Minute."
+       ],
+       "next": "gross"
+      },
+      "gross": {
+       "type": "q",
+       "key": "Großer Anhang",
+       "text": "Hängen viele oder große Fotos oder Dateien an der Mail?",
+       "options": [
+        [
+         "Ja",
+         "t_gross"
+        ],
+        [
+         "Nein",
+         "ph_p"
+        ]
+       ],
+       "skip": "ph_p"
+      },
+      "t_gross": {
+       "type": "tip",
+       "title": "Weniger auf einmal senden",
+       "steps": [
+        "Schicke nur 2 bis 3 Fotos pro Mail.",
+        "Oder schicke die Fotos nacheinander in mehreren Mails.",
+        "Lösche die hängende Mail nicht, sondern lass sie im Postausgang liegen, bis wir es zusammen angesehen haben."
+       ],
+       "next": "ph_p"
+      },
+      "ph_p": {
+       "type": "photo",
+       "text": "Siehst du eine Fehlermeldung? Dann mach bitte ein Foto oder Bildschirmfoto davon.",
+       "next": "e_post"
+      },
+      "e_post": {
+       "type": "end",
+       "guess": "Mail bleibt im Postausgang hängen, Neustart half nicht: Größe des Anhangs, Absender-Einstellung oder Konto-Problem beim Anbieter"
+      },
+      "ph_err": {
+       "type": "photo",
+       "text": "Mach bitte ein Foto oder Bildschirmfoto der Fehlermeldung.",
+       "next": "e_err"
+      },
+      "e_err": {
+       "type": "end",
+       "guess": "Beim Senden kommt eine Fehlermeldung: Meldung lesen (Foto), vermutlich Konto-Anmeldung oder Postfach voll"
+      },
+      "adr": {
+       "type": "q",
+       "key": "Adresse geprüft",
+       "text": "Hast du die Adresse des Empfängers genau geprüft (Tippfehler)?",
+       "options": [
+        [
+         "Ja",
+         "ph_z"
+        ],
+        [
+         "Nein",
+         "t_adr"
+        ]
+       ],
+       "skip": "t_adr"
+      },
+      "t_adr": {
+       "type": "tip",
+       "title": "Adresse und Ordner „Gesendet“ prüfen",
+       "steps": [
+        "Schau die Adresse genau an: ein Buchstabe oder Punkt zu viel oder zu wenig genügt, damit sie nicht ankommt.",
+        "Öffne den Ordner „Gesendet“ und prüfe, ob die Mail dort steht.",
+        "Schau im Posteingang, ob eine Antwort wie „nicht zustellbar“ gekommen ist.",
+        "Frage den Empfänger auf anderem Weg (Telefon), ob er auch im Spam-Ordner nachgeschaut hat."
+       ],
+       "next": "ph_z"
+      },
+      "ph_z": {
+       "type": "photo",
+       "text": "Wenn eine Meldung wie „nicht zustellbar“ da ist, mach bitte ein Foto davon.",
+       "next": "e_z"
+      },
+      "e_z": {
+       "type": "end",
+       "guess": "Mail wird gesendet, kommt aber nicht an: Empfänger-Adresse, Spam beim Empfänger oder abgelehnte Zustellung"
+      }
+     }
+    },
+    {
+     "id": "outlook.anmeldung",
+     "label": "Passwort wird immer wieder abgefragt oder Anmeldung klappt nicht",
+     "icon": "🔑",
+     "start": "o_which",
+     "nodes": {
+      "o_which": {
+       "type": "q",
+       "key": "Gerät",
+       "text": "An welchem Gerät hast du das Problem?",
+       "options": [
+        [
+         "Windows-PC (Outlook-App)",
+         "kam"
+        ],
+        [
+         "iPhone (Mail-App von Apple)",
+         "kam"
+        ]
+       ],
+       "skip": "kam",
+       "hint": "Windows-PC: das Programm „Outlook“ mit dem blauen „O“-Symbol. iPhone: die Mail-App von Apple, ein blauer Umschlag auf weißem Grund. Betrifft es beides, wähle das Gerät, an dem es gerade passiert."
+      },
+      "kam": {
+       "type": "q",
+       "key": "Wann angefangen",
+       "text": "Wie fing das an?",
+       "options": [
+        [
+         "Plötzlich, ohne dass ich etwas getan habe",
+         "t_pw1"
+        ],
+        [
+         "Nachdem das Passwort geändert wurde",
+         "t_pw2"
+        ],
+        [
+         "Nach einem Update oder einem neuen Gerät",
+         "t_pw1"
+        ]
+       ],
+       "skip": "t_pw1",
+       "hint": "Schreibe dein Passwort bitte nie in die Meldung."
+      },
+      "t_pw1": {
+       "type": "tip",
+       "title": "Passwort in Ruhe prüfen",
+       "steps": [
+        "Schau, ob die Feststelltaste (Großbuchstaben) an ist.",
+        "Tippe das Passwort in Ruhe ein. Mit dem Auge-Symbol kannst du es dir ansehen.",
+        "Starte Outlook neu (Windows: oben rechts das X, dann im Startmenü „Outlook“ eintippen). Am iPhone: Mail-App nach oben wegwischen und neu öffnen.",
+        "Schreibe das Passwort nie in die Meldung an uns."
+       ],
+       "next": "web"
+      },
+      "t_pw2": {
+       "type": "tip",
+       "title": "Neues Passwort in Outlook eintragen",
+       "steps": [
+        "Am Windows-PC: Wenn Outlook nach dem Passwort fragt, gib das neue Passwort ein und setze ein Häkchen bei „Merken“.",
+        "Am iPhone (Mail-App von Apple): Öffne Einstellungen › Mail › Accounts, tippe dein Konto an und gib das neue Passwort ein.",
+        "Das neue Passwort muss auf jedem Gerät einmal neu eingegeben werden.",
+        "Schreibe das Passwort nie in die Meldung an uns."
+       ],
+       "next": "web"
+      },
+      "web": {
+       "type": "q",
+       "key": "Browser geht",
+       "text": "Klappt die Anmeldung im Browser (Webseite outlook.com oder office.com)?",
+       "options": [
+        [
+         "Ja",
+         "ph_w"
+        ],
+        [
+         "Nein",
+         "ph_n"
+        ]
+       ],
+       "skip": "ph_n",
+       "hint": "Das ist ein Gegentest: Wenn es im Browser geht, ist dein Passwort in Ordnung."
+      },
+      "ph_w": {
+       "type": "photo",
+       "text": "Fragt Outlook nach der Anmeldung? Dann mach bitte ein Foto oder Bildschirmfoto davon (ohne Passwort sichtbar).",
+       "next": "e_w"
+      },
+      "e_w": {
+       "type": "end",
+       "guess": "Anmeldung klappt im Browser, aber nicht im Programm/in der App: Konto in Outlook neu verbinden oder Programm reparieren"
+      },
+      "ph_n": {
+       "type": "photo",
+       "text": "Kommt eine Meldung? Dann mach bitte ein Foto oder Bildschirmfoto davon (ohne Passwort sichtbar).",
+       "next": "e_n"
+      },
+      "e_n": {
+       "type": "end",
+       "guess": "Anmeldung klappt auch im Browser nicht: Passwort falsch/vergessen, Konto gesperrt oder Zusatz-Bestätigung nötig"
+      }
+     }
+    },
+    {
+     "id": "outlook.start",
+     "label": "Outlook startet nicht oder stürzt ab",
+     "icon": "💥",
+     "start": "o_which",
+     "nodes": {
+      "o_which": {
+       "type": "q",
+       "key": "Gerät",
+       "text": "An welchem Gerät hast du das Problem?",
+       "options": [
+        [
+         "Windows-PC (Outlook-App)",
+         "wann"
+        ],
+        [
+         "iPhone (Mail-App von Apple)",
+         "wann"
+        ]
+       ],
+       "skip": "wann",
+       "hint": "Windows-PC: das Programm „Outlook“ mit dem blauen „O“-Symbol. iPhone: die Mail-App von Apple, ein blauer Umschlag auf weißem Grund. Betrifft es beides, wähle das Gerät, an dem es gerade passiert."
+      },
+      "wann": {
+       "type": "q",
+       "key": "Was passiert",
+       "text": "Was passiert genau?",
+       "options": [
+        [
+         "Beim Anklicken passiert nichts",
+         "t_warte"
+        ],
+        [
+         "Es öffnet sich und schließt gleich wieder",
+         "t_neu"
+        ],
+        [
+         "Es hängt, nichts reagiert mehr",
+         "t_hang"
+        ],
+        [
+         "Eine Fehlermeldung kommt",
+         "ph_f"
+        ]
+       ],
+       "skip": "t_neu"
+      },
+      "t_warte": {
+       "type": "tip",
+       "title": "Kurz warten und noch einmal öffnen",
+       "steps": [
+        "Warte eine Minute. Outlook braucht manchmal lange.",
+        "Klicke nur einmal auf das Symbol, nicht mehrmals.",
+        "Windows: Schau in der Leiste unten, ob schon ein Outlook-Fenster da ist.",
+        "iPhone: Wische die App nach oben weg und öffne sie neu."
+       ],
+       "next": "andere"
+      },
+      "t_neu": {
+       "type": "tip",
+       "title": "Neu starten",
+       "steps": [
+        "Windows 11: Klicke auf das Startmenü, dann auf den Ein/Aus-Knopf und „Neu starten“.",
+        "iPhone 14 Pro Max: Halte die Seitentaste und eine Lautstärketaste gleichzeitig, wische den Regler zum Ausschalten, warte 30 Sekunden und halte die Seitentaste, bis das Apple-Zeichen erscheint.",
+        "Öffne Outlook danach noch einmal."
+       ],
+       "next": "andere"
+      },
+      "t_hang": {
+       "type": "tip",
+       "title": "Geduld und sauberer Neustart",
+       "steps": [
+        "Warte 2 Minuten und klicke nicht wild herum.",
+        "Windows 11: Startmenü, Ein/Aus-Knopf, „Neu starten“ (Computer nicht einfach ausstecken).",
+        "iPhone: App nach oben wegwischen und neu öffnen. Wenn es hilft, das iPhone aus- und wieder einschalten.",
+        "Prüfe unter Windows: Startmenü › Einstellungen › Windows Update. Am iPhone: Einstellungen › Allgemein › Softwareupdate."
+       ],
+       "next": "andere"
+      },
+      "andere": {
+       "type": "q",
+       "key": "Browser geht",
+       "text": "Geht Outlook im Browser (Webseite outlook.com oder office.com)?",
+       "options": [
+        [
+         "Ja",
+         "chg"
+        ],
+        [
+         "Nein",
+         "chg"
+        ]
+       ],
+       "skip": "chg",
+       "hint": "Das ist ein Gegentest, damit wir wissen, ob es am Programm oder am Konto liegt."
+      },
+      "chg": {
+       "type": "q",
+       "key": "Vorher etwas geändert",
+       "text": "Wurde kurz davor etwas verändert?",
+       "options": [
+        [
+         "Ja, ein Update",
+         "ph_a"
+        ],
+        [
+         "Ja, neues Gerät oder neues Passwort",
+         "ph_a"
+        ],
+        [
+         "Nein, nichts",
+         "ph_a"
+        ]
+       ],
+       "skip": "ph_a",
+       "hint": "Zum Beispiel ein Windows-Update, ein iPhone-Update, ein neues Gerät oder ein geändertes Passwort."
+      },
+      "ph_a": {
+       "type": "photo",
+       "text": "Mach bitte ein Foto oder Bildschirmfoto von allem, was Outlook anzeigt.",
+       "next": "e_a"
+      },
+      "e_a": {
+       "type": "end",
+       "guess": "Outlook startet nicht oder stürzt ab, Neustart half nicht: Programm/App reparieren oder neu installieren, Update fehlt oder Konto-Datei defekt"
+      },
+      "ph_f": {
+       "type": "photo",
+       "text": "Mach bitte ein Foto oder Bildschirmfoto der Fehlermeldung.",
+       "next": "e_f"
+      },
+      "e_f": {
+       "type": "end",
+       "guess": "Outlook zeigt beim Start eine Fehlermeldung: Meldung lesen (Foto), Ursache je nach Text"
+      }
+     }
+    },
+    {
+     "id": "outlook.anhang",
+     "label": "Anhang lässt sich nicht öffnen oder senden",
+     "icon": "📎",
+     "start": "o_which",
+     "nodes": {
+      "o_which": {
+       "type": "q",
+       "key": "Gerät",
+       "text": "An welchem Gerät hast du das Problem?",
+       "options": [
+        [
+         "Windows-PC (Outlook-App)",
+         "was"
+        ],
+        [
+         "iPhone (Mail-App von Apple)",
+         "was"
+        ]
+       ],
+       "skip": "was",
+       "hint": "Windows-PC: das Programm „Outlook“ mit dem blauen „O“-Symbol. iPhone: die Mail-App von Apple, ein blauer Umschlag auf weißem Grund. Betrifft es beides, wähle das Gerät, an dem es gerade passiert."
+      },
+      "was": {
+       "type": "q",
+       "key": "Anhang-Problem",
+       "text": "Was geht nicht?",
+       "options": [
+        [
+         "Ich kann einen Anhang nicht öffnen",
+         "oeffnen"
+        ],
+        [
+         "Ich kann keinen Anhang anfügen oder senden",
+         "senden"
+        ]
+       ],
+       "skip": "oeffnen"
+      },
+      "oeffnen": {
+       "type": "q",
+       "key": "Anhang öffnen",
+       "text": "Was passiert beim Öffnen?",
+       "options": [
+        [
+         "Nichts passiert",
+         "t_speichern"
+        ],
+        [
+         "Eine Meldung kommt",
+         "ph_m"
+        ],
+        [
+         "Die Mail ist von jemand Fremdem",
+         "fremd"
+        ]
+       ],
+       "skip": "t_speichern",
+       "hint": "WICHTIG: Öffne keine Anhänge von Fremden."
+      },
+      "t_speichern": {
+       "type": "tip",
+       "title": "Anhang speichern und dann öffnen",
+       "steps": [
+        "Am Windows-PC: Klicke den Anhang mit der rechten Maustaste an, wähle „Speichern unter“ und speichere ihn im Ordner „Downloads“. Öffne ihn dort mit Doppelklick.",
+        "Am iPhone: Tippe den Anhang an und halte den Finger darauf, dann „Sichern“ oder „In Dateien sichern“. Öffne ihn danach in der App „Dateien“.",
+        "Warte kurz, große Dateien brauchen etwas Zeit."
+       ],
+       "next": "typ"
+      },
+      "typ": {
+       "type": "q",
+       "key": "Dateiart",
+       "text": "Was für eine Datei ist es?",
+       "options": [
+        [
+         "Foto oder Bild",
+         "ph_t"
+        ],
+        [
+         "PDF",
+         "ph_t"
+        ],
+        [
+         "Word, Excel oder PowerPoint",
+         "ph_t"
+        ],
+        [
+         "Etwas anderes",
+         "ph_t"
+        ]
+       ],
+       "skip": "ph_t"
+      },
+      "ph_t": {
+       "type": "photo",
+       "text": "Mach bitte ein Foto oder Bildschirmfoto davon, was du siehst (Name der Datei mit Endung, z. B. „.pdf“).",
+       "next": "e_t"
+      },
+      "e_t": {
+       "type": "end",
+       "guess": "Anhang lässt sich auch nach Speichern nicht öffnen: passendes Programm fehlt, Datei defekt oder Absender muss sie neu schicken"
+      },
+      "ph_m": {
+       "type": "photo",
+       "text": "Mach bitte ein Foto oder Bildschirmfoto der Meldung.",
+       "next": "e_m"
+      },
+      "e_m": {
+       "type": "end",
+       "guess": "Beim Öffnen des Anhangs kommt eine Meldung: Meldung lesen (Foto), oft Schutzfunktion von Windows/Outlook"
+      },
+      "fremd": {
+       "type": "q",
+       "key": "Schon geöffnet",
+       "text": "Hast du den Anhang schon geöffnet oder etwas darin angeklickt?",
+       "options": [
+        [
+         "Ja",
+         "ph_fj"
+        ],
+        [
+         "Nein",
+         "ph_fn"
+        ]
+       ],
+       "skip": "ph_fj",
+       "hint": "WICHTIG: Klicke nichts weiter an und gib nichts ein."
+      },
+      "ph_fn": {
+       "type": "photo",
+       "text": "Mach bitte ein Bildschirmfoto der Mail.",
+       "next": "e_fn"
+      },
+      "e_fn": {
+       "type": "end",
+       "guess": "VERDACHT AUF BETRUG: Anhang von Fremdem nicht geöffnet, Mail bitte prüfen"
+      },
+      "ph_fj": {
+       "type": "photo",
+       "text": "Mach bitte ein Bildschirmfoto der Mail.",
+       "next": "e_fj"
+      },
+      "e_fj": {
+       "type": "end",
+       "guess": "DRINGEND: Anhang von Fremdem geöffnet oder unsicher: sofort prüfen (Schadsoftware möglich), Passwörter ändern, Bank informieren",
+       "urgent": true
+      },
+      "senden": {
+       "type": "q",
+       "key": "Anhängen",
+       "text": "Was passiert beim Anfügen oder Senden?",
+       "options": [
+        [
+         "Meldung: Datei ist zu groß",
+         "t_gross"
+        ],
+        [
+         "Ich finde den Knopf zum Anhängen nicht",
+         "t_knopf"
+        ],
+        [
+         "Etwas anderes",
+         "ph_s"
+        ]
+       ],
+       "skip": "ph_s"
+      },
+      "t_gross": {
+       "type": "tip",
+       "title": "Weniger oder kleinere Dateien",
+       "steps": [
+        "Schicke nur wenige Fotos pro Mail (2 bis 3).",
+        "Schicke die Fotos nacheinander in mehreren Mails.",
+        "Lösche nichts vom Original."
+       ],
+       "next": "ph_s"
+      },
+      "t_knopf": {
+       "type": "tip",
+       "title": "Knopf zum Anhängen finden",
+       "steps": [
+        "Windows (Outlook-App): Beim Schreiben oben auf „Einfügen“, dann „Datei anfügen“.",
+        "iPhone (Mail-App von Apple): Tippe in den Text der Mail, dann auf den Pfeil über der Tastatur und „Foto oder Dokument hinzufügen“."
+       ],
+       "next": "ph_s"
+      },
+      "ph_s": {
+       "type": "photo",
+       "text": "Mach bitte ein Foto oder Bildschirmfoto von dem, was du siehst.",
+       "next": "e_s"
+      },
+      "e_s": {
+       "type": "end",
+       "guess": "Anhang lässt sich nicht anfügen oder senden: Dateigröße oder Bedienung, Anleitung oder Fernhilfe nötig"
+      }
+     }
+    },
+    {
+     "id": "outlook.voll",
+     "label": "Postfach voll",
+     "icon": "🗄️",
+     "start": "o_which",
+     "nodes": {
+      "o_which": {
+       "type": "q",
+       "key": "Gerät",
+       "text": "An welchem Gerät hast du das Problem?",
+       "options": [
+        [
+         "Windows-PC (Outlook-App)",
+         "meld"
+        ],
+        [
+         "iPhone (Mail-App von Apple)",
+         "meld"
+        ]
+       ],
+       "skip": "meld",
+       "hint": "Windows-PC: das Programm „Outlook“ mit dem blauen „O“-Symbol. iPhone: die Mail-App von Apple, ein blauer Umschlag auf weißem Grund. Betrifft es beides, wähle das Gerät, an dem es gerade passiert."
+      },
+      "meld": {
+       "type": "q",
+       "key": "Was zu sehen ist",
+       "text": "Was siehst du?",
+       "options": [
+        [
+         "Meldung „Postfach voll“ oder „Speicher fast voll“",
+         "t_nur"
+        ],
+        [
+         "Neue Mails kommen nicht mehr an",
+         "t_nur"
+        ],
+        [
+         "Es wird langsamer, ich weiß nicht warum",
+         "t_nur"
+        ]
+       ],
+       "skip": "t_nur"
+      },
+      "t_nur": {
+       "type": "tip",
+       "title": "Nur nachschauen, nichts löschen",
+       "steps": [
+        "Öffne deine Mails im Browser (outlook.com oder office.com) und schau, ob dort eine Meldung zum Speicher steht.",
+        "Lösche bitte nichts, bevor wir es zusammen angesehen haben.",
+        "Schreibe uns, wenn du die Meldung gelesen hast (Foto der Meldung genügt)."
+       ],
+       "next": "seit"
+      },
+      "seit": {
+       "type": "q",
+       "key": "Seit wann",
+       "text": "Seit wann kommt die Meldung?",
+       "options": [
+        [
+         "Heute zum ersten Mal",
+         "anh"
+        ],
+        [
+         "Schon länger, ich habe sie weggeklickt",
+         "anh"
+        ]
+       ],
+       "skip": "anh"
+      },
+      "anh": {
+       "type": "q",
+       "key": "Viele Anhänge",
+       "text": "Hast du viele Mails mit großen Anhängen (Fotos, Videos)?",
+       "options": [
+        [
+         "Ja",
+         "ph_v"
+        ],
+        [
+         "Nein",
+         "ph_v"
+        ]
+       ],
+       "skip": "ph_v"
+      },
+      "ph_v": {
+       "type": "photo",
+       "text": "Mach bitte ein Foto oder Bildschirmfoto der Meldung.",
+       "next": "e_v"
+      },
+      "e_v": {
+       "type": "end",
+       "guess": "Postfach ist voll oder fast voll: Speicher erweitern oder gemeinsam aufräumen (Mama soll nichts selbst löschen)"
+      }
+     }
+    },
+    {
+     "id": "outlook.weg",
+     "label": "Mails sind weg, falsch einsortiert oder im Spam",
+     "icon": "🔎",
+     "start": "o_which",
+     "nodes": {
+      "o_which": {
+       "type": "q",
+       "key": "Gerät",
+       "text": "An welchem Gerät hast du das Problem?",
+       "options": [
+        [
+         "Windows-PC (Outlook-App)",
+         "was"
+        ],
+        [
+         "iPhone (Mail-App von Apple)",
+         "was"
+        ]
+       ],
+       "skip": "was",
+       "hint": "Windows-PC: das Programm „Outlook“ mit dem blauen „O“-Symbol. iPhone: die Mail-App von Apple, ein blauer Umschlag auf weißem Grund. Betrifft es beides, wähle das Gerät, an dem es gerade passiert."
+      },
+      "was": {
+       "type": "q",
+       "key": "Mail-Problem",
+       "text": "Was ist passiert?",
+       "options": [
+        [
+         "Eine Mail fehlt",
+         "t_suche"
+        ],
+        [
+         "Gute Mails landen im Spam",
+         "t_spam"
+        ],
+        [
+         "Viele Mails oder ein ganzer Ordner sind weg",
+         "viele"
+        ]
+       ],
+       "skip": "t_suche"
+      },
+      "t_suche": {
+       "type": "tip",
+       "title": "Suchen und in Ordnern nachsehen",
+       "steps": [
+        "Tippe oben ins Suchfeld den Namen des Absenders oder ein Wort aus der Mail.",
+        "Schau im Ordner „Junk-E-Mail“ (Spam) nach.",
+        "Schau im Ordner „Gelöschte Elemente“ nach. Nur ansehen, nichts endgültig löschen.",
+        "Wenn du die Mail findest: Ziehe sie zurück in den Posteingang."
+       ],
+       "next": "gef"
+      },
+      "gef": {
+       "type": "q",
+       "key": "Mail gefunden",
+       "text": "Hast du die Mail gefunden?",
+       "options": [
+        [
+         "Ja",
+         "e_gef"
+        ],
+        [
+         "Nein",
+         "web"
+        ]
+       ],
+       "skip": "web"
+      },
+      "e_gef": {
+       "type": "end",
+       "guess": "Mail war im Spam oder bei „Gelöschte Elemente“ oder falsch einsortiert: Regel/Filter oder Absender freigeben"
+      },
+      "web": {
+       "type": "q",
+       "key": "Im Browser",
+       "text": "Fehlt die Mail auch im Browser (outlook.com oder office.com)?",
+       "options": [
+        [
+         "Ja",
+         "ph_b"
+        ],
+        [
+         "Nein",
+         "ph_p"
+        ]
+       ],
+       "skip": "ph_b"
+      },
+      "ph_b": {
+       "type": "photo",
+       "text": "Mach bitte ein Bildschirmfoto vom Postfach im Browser.",
+       "next": "e_b"
+      },
+      "e_b": {
+       "type": "end",
+       "guess": "Mail fehlt überall: kam evtl. nie an, wurde gelöscht oder von einer Regel verschoben"
+      },
+      "ph_p": {
+       "type": "photo",
+       "text": "Mach bitte ein Foto oder Bildschirmfoto von Outlook auf diesem Gerät.",
+       "next": "e_p"
+      },
+      "e_p": {
+       "type": "end",
+       "guess": "Mail ist im Browser da, im Programm/in der App nicht: Synchronisierung auf diesem Gerät prüfen"
+      },
+      "t_spam": {
+       "type": "tip",
+       "title": "Mail aus dem Spam retten",
+       "steps": [
+        "Öffne den Ordner „Junk-E-Mail“ (Spam).",
+        "Tippe oder klicke die gute Mail an und wähle „Kein Junk“ oder „Nicht Spam“.",
+        "Dann landet sie wieder im Posteingang."
+       ],
+       "next": "viele_abs"
+      },
+      "viele_abs": {
+       "type": "q",
+       "key": "Viele Absender",
+       "text": "Passiert das bei vielen verschiedenen Absendern?",
+       "options": [
+        [
+         "Ja",
+         "ph_s"
+        ],
+        [
+         "Nein",
+         "ph_s"
+        ]
+       ],
+       "skip": "ph_s"
+      },
+      "ph_s": {
+       "type": "photo",
+       "text": "Mach bitte ein Bildschirmfoto vom Spam-Ordner.",
+       "next": "e_s"
+      },
+      "e_s": {
+       "type": "end",
+       "guess": "Gute Mails landen im Spam: Absender freigeben, Spam-Filter oder Regel anpassen"
+      },
+      "viele": {
+       "type": "q",
+       "key": "Papierkorb",
+       "text": "Siehst du die Mails im Ordner „Gelöschte Elemente“?",
+       "options": [
+        [
+         "Ja",
+         "ph_g"
+        ],
+        [
+         "Nein",
+         "ph_g"
+        ]
+       ],
+       "skip": "ph_g",
+       "hint": "Nur ansehen. Bitte nichts endgültig löschen."
+      },
+      "ph_g": {
+       "type": "photo",
+       "text": "Mach bitte ein Bildschirmfoto der Ordnerliste links.",
+       "next": "e_g"
+      },
+      "e_g": {
+       "type": "end",
+       "guess": "Viele Mails oder ein Ordner fehlen: Wiederherstellung prüfen (Gelöschte Elemente / Wiederherstellung im Browser), Mama soll nichts weiter löschen"
+      }
+     }
+    },
+    {
+     "id": "outlook.verdacht",
+     "label": "Verdächtige Mail erhalten oder darauf geklickt",
+     "icon": "🚨",
+     "start": "art",
+     "nodes": {
+      "art": {
+       "type": "q",
+       "key": "Auffälligkeit",
+       "text": "Was ist an der Mail komisch?",
+       "options": [
+        [
+         "Ich soll auf einen Link klicken",
+         "geklickt"
+        ],
+        [
+         "Es hängt eine Datei an",
+         "geklickt"
+        ],
+        [
+         "Sie will mein Passwort, Kontodaten oder einen Code",
+         "geklickt"
+        ],
+        [
+         "Angeblich von Bank, Post, Paketdienst oder Microsoft",
+         "geklickt"
+        ]
+       ],
+       "skip": "geklickt",
+       "hint": "WICHTIG: Klicke auf keinen Link, öffne keinen Anhang und antworte nicht."
+      },
+      "geklickt": {
+       "type": "q",
+       "key": "Geklickt oder eingegeben",
+       "text": "Hast du auf einen Link geklickt, einen Anhang geöffnet, geantwortet oder etwas eingegeben (Passwort, Kontodaten, Code)?",
+       "options": [
+        [
+         "Ja",
+         "ph_j"
+        ],
+        [
+         "Nein",
+         "bek"
+        ]
+       ],
+       "skip": "ph_j",
+       "hint": "Sei ehrlich, es ist nicht schlimm. Je schneller wir es wissen, desto besser können wir helfen."
+      },
+      "bek": {
+       "type": "q",
+       "key": "Absender bekannt",
+       "text": "Kennst du den Absender?",
+       "options": [
+        [
+         "Ja, aber die Mail wirkt komisch",
+         "ph_n"
+        ],
+        [
+         "Nein, völlig fremd",
+         "ph_n"
+        ]
+       ],
+       "skip": "ph_n"
+      },
+      "ph_n": {
+       "type": "photo",
+       "text": "Mach bitte ein Bildschirmfoto der Mail (nicht weiterleiten).",
+       "next": "e_n"
+      },
+      "e_n": {
+       "type": "end",
+       "guess": "VERDACHT AUF BETRUG: Mail bitte prüfen, nichts angeklickt oder weitergegeben, nicht antworten"
+      },
+      "ph_j": {
+       "type": "photo",
+       "text": "Mach bitte ein Bildschirmfoto der Mail (nicht weiterleiten).",
+       "next": "e_j"
+      },
+      "e_j": {
+       "type": "end",
+       "guess": "DRINGEND: Betrugsverdacht, Mama hat geklickt, geantwortet, Anhang geöffnet oder Daten eingegeben (oder ist unsicher): sofort Passwörter ändern, Bank informieren",
+       "urgent": true
+      }
+     }
+    },
+    {
+     "id": "outlook.kalender",
+     "label": "Kalender, Termine oder Kontakte",
+     "icon": "📅",
+     "start": "o_which",
+     "nodes": {
+      "o_which": {
+       "type": "q",
+       "key": "Gerät",
+       "text": "An welchem Gerät hast du das Problem?",
+       "options": [
+        [
+         "Windows-PC (Outlook-App)",
+         "was"
+        ],
+        [
+         "iPhone (Mail-App von Apple)",
+         "was"
+        ]
+       ],
+       "skip": "was",
+       "hint": "Windows-PC: das Programm „Outlook“ mit dem blauen „O“-Symbol. iPhone: die Mail-App von Apple, ein blauer Umschlag auf weißem Grund. Betrifft es beides, wähle das Gerät, an dem es gerade passiert."
+      },
+      "was": {
+       "type": "q",
+       "key": "Kalender-Problem",
+       "text": "Was geht nicht?",
+       "options": [
+        [
+         "Ein Termin fehlt",
+         "gerat"
+        ],
+        [
+         "Die Erinnerung kommt nicht",
+         "t_erin"
+        ],
+        [
+         "Ein Kontakt fehlt",
+         "gerat"
+        ],
+        [
+         "Termin anlegen oder ändern geht nicht",
+         "ph_a"
+        ]
+       ],
+       "skip": "gerat"
+      },
+      "gerat": {
+       "type": "q",
+       "key": "Anderes Gerät",
+       "text": "Siehst du den Termin oder Kontakt auf einem anderen Gerät oder im Browser?",
+       "options": [
+        [
+         "Ja",
+         "t_sync"
+        ],
+        [
+         "Nein",
+         "ph_f"
+        ]
+       ],
+       "skip": "ph_f"
+      },
+      "t_sync": {
+       "type": "tip",
+       "title": "Aktualisieren",
+       "steps": [
+        "Windows: Klicke in der Outlook-App oben auf „Senden/Empfangen“.",
+        "iPhone: Öffne die App „Kalender“, tippe unten auf „Kalender“ und ziehe die Liste nach unten. Prüfe unter Einstellungen › Kalender › Accounts, dass dein Konto dort steht.",
+        "Schließe die App ganz und öffne sie neu."
+       ],
+       "next": "ph_s"
+      },
+      "ph_s": {
+       "type": "photo",
+       "text": "Mach bitte ein Foto oder Bildschirmfoto des Kalenders oder der Kontakte.",
+       "next": "e_s"
+      },
+      "e_s": {
+       "type": "end",
+       "guess": "Termin/Kontakt ist auf einem Gerät da, auf diesem nicht: Synchronisierung auf diesem Gerät prüfen"
+      },
+      "ph_f": {
+       "type": "photo",
+       "text": "Mach bitte ein Foto oder Bildschirmfoto von dem, was du siehst.",
+       "next": "e_f"
+      },
+      "e_f": {
+       "type": "end",
+       "guess": "Termin oder Kontakt fehlt überall: wurde nie gespeichert, gelöscht oder liegt in einem anderen Konto"
+      },
+      "t_erin": {
+       "type": "tip",
+       "title": "Mitteilungen prüfen",
+       "steps": [
+        "iPhone 14 Pro Max: Öffne Einstellungen › Mitteilungen › Mail (bzw. Kalender) und schalte „Mitteilungen erlauben“ ein.",
+        "Prüfe, dass der Lautlos-Schalter (links am iPhone) nicht auf orange steht und „Nicht stören“ aus ist.",
+        "Windows 11: Klicke rechts unten auf das Datum, schau, ob „Nicht stören“ aus ist."
+       ],
+       "next": "ton"
+      },
+      "ton": {
+       "type": "q",
+       "key": "Andere Töne kommen an",
+       "text": "Kommen andere Töne und Meldungen (zum Beispiel WhatsApp) an?",
+       "options": [
+        [
+         "Ja",
+         "ph_e"
+        ],
+        [
+         "Nein",
+         "ph_e"
+        ]
+       ],
+       "skip": "ph_e"
+      },
+      "ph_e": {
+       "type": "photo",
+       "text": "Wenn du magst: Mach ein Foto oder Bildschirmfoto der Einstellungen.",
+       "next": "e_e"
+      },
+      "e_e": {
+       "type": "end",
+       "guess": "Erinnerungen kommen nicht an: Mitteilungs-Einstellung oder Nicht-stören/Lautlos prüfen, evtl. Outlook-Einstellung"
+      },
+      "ph_a": {
+       "type": "photo",
+       "text": "Mach bitte ein Foto oder Bildschirmfoto von dem, wo du nicht weiterkommst.",
+       "next": "e_a"
+      },
+      "e_a": {
+       "type": "end",
+       "guess": "Termin anlegen oder ändern geht nicht: Bedienung oder Berechtigung (Kalender nur lesbar), Anleitung nötig"
+      }
+     }
+    },
+    {
+     "id": "outlook.hilfe",
+     "label": "Signatur, Aussehen oder „Wie geht das?“",
+     "icon": "🙋",
+     "start": "o_which",
+     "nodes": {
+      "o_which": {
+       "type": "q",
+       "key": "Gerät",
+       "text": "An welchem Gerät hast du das Problem?",
+       "options": [
+        [
+         "Windows-PC (Outlook-App)",
+         "was"
+        ],
+        [
+         "iPhone (Mail-App von Apple)",
+         "was"
+        ]
+       ],
+       "skip": "was",
+       "hint": "Windows-PC: das Programm „Outlook“ mit dem blauen „O“-Symbol. iPhone: die Mail-App von Apple, ein blauer Umschlag auf weißem Grund. Betrifft es beides, wähle das Gerät, an dem es gerade passiert."
+      },
+      "was": {
+       "type": "q",
+       "key": "Thema",
+       "text": "Worum geht es?",
+       "options": [
+        [
+         "Signatur (Text unter meinen Mails)",
+         "wie"
+        ],
+        [
+         "Aussehen (Schrift größer, Farben)",
+         "t_gross"
+        ],
+        [
+         "Eine Frage: Wie mache ich …?",
+         "wie"
+        ]
+       ],
+       "skip": "wie"
+      },
+      "t_gross": {
+       "type": "tip",
+       "title": "Schrift größer machen",
+       "steps": [
+        "Windows 11: Halte die Strg-Taste gedrückt und drehe am Mausrad nach vorne, oder tippe auf „+“, bis die Schrift groß genug ist.",
+        "Browser: Strg-Taste gedrückt halten und auf „+“ tippen.",
+        "iPhone 14 Pro Max: Einstellungen › Anzeige & Helligkeit › Textgröße, den Regler nach rechts schieben."
+       ],
+       "next": "wie"
+      },
+      "wie": {
+       "type": "q",
+       "key": "Erklären oder erledigen",
+       "text": "Möchtest du es erklärt bekommen oder soll es jemand für dich machen?",
+       "options": [
+        [
+         "Bitte erklärt es mir",
+         "ph_f"
+        ],
+        [
+         "Bitte macht es für mich",
+         "ph_f"
+        ]
+       ],
+       "skip": "ph_f"
+      },
+      "ph_f": {
+       "type": "photo",
+       "text": "Wenn du magst: Mach ein Foto oder Bildschirmfoto von dem, wo du nicht weiterkommst.",
+       "next": "e_f"
+      },
+      "e_f": {
+       "type": "end",
+       "guess": "Anwenderfrage zu Outlook (Signatur, Aussehen oder Bedienung), keine Störung: Erklärung oder Fernhilfe"
+      }
+     }
+    },
+    {
+     "id": "outlook.anderes",
+     "label": "Anderes",
+     "icon": "➕",
+     "start": "o_which",
+     "nodes": {
+      "o_which": {
+       "type": "q",
+       "key": "Gerät",
+       "text": "An welchem Gerät hast du das Problem?",
+       "options": [
+        [
+         "Windows-PC (Outlook-App)",
+         "seit"
+        ],
+        [
+         "iPhone (Mail-App von Apple)",
+         "seit"
+        ]
+       ],
+       "skip": "seit",
+       "hint": "Windows-PC: das Programm „Outlook“ mit dem blauen „O“-Symbol. iPhone: die Mail-App von Apple, ein blauer Umschlag auf weißem Grund. Betrifft es beides, wähle das Gerät, an dem es gerade passiert."
+      },
+      "seit": {
+       "type": "q",
+       "key": "Anderes Problem",
+       "text": "Wie zeigt sich das Problem?",
+       "options": [
+        [
+         "Es geht nicht mehr, wie es soll",
+         "a_seit"
+        ],
+        [
+         "Es sieht anders aus als früher",
+         "a_seit"
+        ]
+       ],
+       "skip": "a_seit"
+      },
+      "a_seit": {
+       "type": "q",
+       "key": "Seit wann",
+       "text": "Seit wann ist das so?",
+       "options": [
+        [
+         "Seit heute",
+         "a_aend"
+        ],
+        [
+         "Seit ein paar Tagen",
+         "a_aend"
+        ],
+        [
+         "Schon länger",
+         "a_aend"
+        ]
+       ],
+       "skip": "a_aend"
+      },
+      "a_aend": {
+       "type": "q",
+       "key": "Vorher etwas geändert",
+       "text": "Wurde kurz davor etwas verändert?",
+       "options": [
+        [
+         "Ja, ein Update",
+         "a_ph"
+        ],
+        [
+         "Ja, ein Stromausfall",
+         "a_ph"
+        ],
+        [
+         "Ja, neues Gerät oder Umzug",
+         "a_ph"
+        ],
+        [
+         "Nein, nichts",
+         "a_ph"
+        ]
+       ],
+       "skip": "a_ph",
+       "hint": "Zum Beispiel ein Update, ein Stromausfall, ein neues Gerät oder ein Umzug."
+      },
+      "a_ph": {
+       "type": "photo",
+       "text": "Siehst du eine Fehlermeldung oder etwas Auffälliges? Dann mach bitte ein Foto oder ein Bildschirmfoto davon.",
+       "next": "a_e"
+      },
+      "a_e": {
+       "type": "end",
+       "guess": "Anderes Outlook-Problem: Eingrenzung unklar, bitte die Beschreibung lesen"
+      }
+     }
+    }
+   ]
+  },
+  "office": {
+   "subs": [
+    {
+     "id": "office.start",
+     "label": "Programm startet nicht oder stürzt ab",
+     "icon": "💥",
+     "start": "prog",
+     "nodes": {
+      "prog": {
+       "type": "q",
+       "key": "Programm",
+       "text": "In welchem Programm passiert es?",
+       "options": [
+        [
+         "Word",
+         "was"
+        ],
+        [
+         "Excel",
+         "was"
+        ],
+        [
+         "PowerPoint",
+         "was"
+        ],
+        [
+         "OneNote oder anderes Office-Programm",
+         "was"
+        ]
+       ],
+       "skip": "was",
+       "hint": "Word ist das blaue „W“, Excel das grüne „X“, PowerPoint das orange „P“."
+      },
+      "was": {
+       "type": "q",
+       "key": "Was passiert",
+       "text": "Was passiert genau?",
+       "options": [
+        [
+         "Beim Anklicken passiert nichts",
+         "alle"
+        ],
+        [
+         "Es öffnet sich und schließt gleich wieder",
+         "alle"
+        ],
+        [
+         "Es hängt, nichts reagiert mehr",
+         "alle"
+        ],
+        [
+         "Eine Fehlermeldung kommt",
+         "ph_f"
+        ]
+       ],
+       "skip": "alle"
+      },
+      "alle": {
+       "type": "q",
+       "key": "Nur ein Programm",
+       "text": "Passiert es nur in diesem Programm oder in allen Office-Programmen?",
+       "options": [
+        [
+         "Nur in diesem Programm",
+         "t_neu"
+        ],
+        [
+         "In allen Office-Programmen",
+         "t_neu"
+        ]
+       ],
+       "skip": "t_neu"
+      },
+      "t_neu": {
+       "type": "tip",
+       "title": "Programm und PC neu starten",
+       "steps": [
+        "Warte eine Minute, dann klicke nur einmal auf das Symbol.",
+        "Speichere offene Arbeit anderer Programme und starte den PC neu: Startmenü, Ein/Aus-Knopf, „Neu starten“.",
+        "Prüfe unter Start › Einstellungen › Windows Update, ob ein Update bereitsteht, und lass es laufen.",
+        "Repariere oder installiere nichts selbst, das machen wir bei Bedarf gemeinsam."
+       ],
+       "next": "chg"
+      },
+      "chg": {
+       "type": "q",
+       "key": "Vorher etwas geändert",
+       "text": "Wurde kurz davor etwas verändert?",
+       "options": [
+        [
+         "Ja, ein Windows-Update",
+         "ph_a"
+        ],
+        [
+         "Ja, etwas installiert oder neu eingerichtet",
+         "ph_a"
+        ],
+        [
+         "Nein, nichts",
+         "ph_a"
+        ]
+       ],
+       "skip": "ph_a"
+      },
+      "ph_a": {
+       "type": "photo",
+       "text": "Mach bitte ein Foto oder Bildschirmfoto von allem, was du siehst.",
+       "next": "e_a"
+      },
+      "e_a": {
+       "type": "end",
+       "guess": "Office-Programm startet nicht oder stürzt ab, Neustart half nicht: Programm-Installation, Update oder Konto/Lizenz prüfen (Fernhilfe)"
+      },
+      "ph_f": {
+       "type": "photo",
+       "text": "Mach bitte ein Foto oder Bildschirmfoto der Fehlermeldung.",
+       "next": "e_f"
+      },
+      "e_f": {
+       "type": "end",
+       "guess": "Office-Programm zeigt beim Start eine Fehlermeldung: Meldung lesen (Foto), Ursache je nach Text"
+      }
+     }
+    },
+    {
+     "id": "office.datei",
+     "label": "Datei lässt sich nicht öffnen oder speichern",
+     "icon": "📁",
+     "start": "prog",
+     "nodes": {
+      "prog": {
+       "type": "q",
+       "key": "Programm",
+       "text": "In welchem Programm passiert es?",
+       "options": [
+        [
+         "Word",
+         "was"
+        ],
+        [
+         "Excel",
+         "was"
+        ],
+        [
+         "PowerPoint",
+         "was"
+        ],
+        [
+         "OneNote oder anderes Office-Programm",
+         "was"
+        ]
+       ],
+       "skip": "was",
+       "hint": "Word ist das blaue „W“, Excel das grüne „X“, PowerPoint das orange „P“."
+      },
+      "was": {
+       "type": "q",
+       "key": "Datei-Problem",
+       "text": "Was geht nicht?",
+       "options": [
+        [
+         "Datei lässt sich nicht öffnen",
+         "jede"
+        ],
+        [
+         "Datei lässt sich nicht speichern",
+         "jede"
+        ],
+        [
+         "Meldung „Datei ist gesperrt“",
+         "t_gesperrt"
+        ],
+        [
+         "Änderungen wurden nicht gespeichert",
+         "t_nicht"
+        ]
+       ],
+       "skip": "jede"
+      },
+      "jede": {
+       "type": "q",
+       "key": "Nur diese Datei",
+       "text": "Geht es bei anderen Dateien normal?",
+       "options": [
+        [
+         "Ja, nur diese Datei macht Probleme",
+         "t_datei"
+        ],
+        [
+         "Nein, keine Datei geht",
+         "t_alle"
+        ]
+       ],
+       "skip": "t_datei"
+      },
+      "t_datei": {
+       "type": "tip",
+       "title": "Datei an anderer Stelle speichern",
+       "steps": [
+        "Öffne die Datei, wenn möglich, und wähle Datei › Speichern unter. Gib einen neuen Namen und den Ordner „Dokumente“ an.",
+        "Prüfe, ob die Datei vielleicht noch in einem anderen Fenster geöffnet ist, und schließe die doppelten Fenster.",
+        "Lösche die Datei nicht und schiebe sie nicht in den Papierkorb."
+       ],
+       "next": "ph_d"
+      },
+      "t_alle": {
+       "type": "tip",
+       "title": "Programm schließen und PC neu starten",
+       "steps": [
+        "Schließe alle Office-Fenster.",
+        "Starte den PC neu: Startmenü, Ein/Aus-Knopf, „Neu starten“.",
+        "Versuche es mit einer Datei, die sonst funktioniert."
+       ],
+       "next": "ph_d"
+      },
+      "t_gesperrt": {
+       "type": "tip",
+       "title": "Datei ist gesperrt",
+       "steps": [
+        "Das heißt: die Datei ist noch irgendwo geöffnet, zum Beispiel in einem anderen Fenster oder auf einem anderen Gerät.",
+        "Schließe alle Office-Fenster und versuche es noch einmal.",
+        "Wenn es weiter nicht geht: Speichere über Datei › Speichern unter eine Kopie mit neuem Namen.",
+        "Lösche nichts."
+       ],
+       "next": "ph_d"
+      },
+      "t_nicht": {
+       "type": "tip",
+       "title": "Arbeit sichern",
+       "steps": [
+        "Schließe das Programm noch nicht, wenn es noch offen ist.",
+        "Wähle Datei › Speichern unter und speichere unter neuem Namen im Ordner „Dokumente“.",
+        "Wenn das Programm schon zu ist: Öffne es neu, links erscheint oft ein Bereich „Dokumentwiederherstellung“. Wähle dort die neueste Datei.",
+        "Lösche nichts."
+       ],
+       "next": "ph_d"
+      },
+      "ph_d": {
+       "type": "photo",
+       "text": "Mach bitte ein Foto oder Bildschirmfoto der Meldung oder des Fensters, in dem du nicht weiterkommst.",
+       "next": "e_d"
+      },
+      "e_d": {
+       "type": "end",
+       "guess": "Datei lässt sich nicht öffnen/speichern oder ist gesperrt: Dateiort, Rechte oder Schutzfunktion prüfen, Datei nicht löschen"
+      }
+     }
+    },
+    {
+     "id": "office.weg",
+     "label": "Dokument ist weg oder falsche Version",
+     "icon": "🔍",
+     "start": "prog",
+     "nodes": {
+      "prog": {
+       "type": "q",
+       "key": "Programm",
+       "text": "In welchem Programm passiert es?",
+       "options": [
+        [
+         "Word",
+         "was"
+        ],
+        [
+         "Excel",
+         "was"
+        ],
+        [
+         "PowerPoint",
+         "was"
+        ],
+        [
+         "OneNote oder anderes Office-Programm",
+         "was"
+        ]
+       ],
+       "skip": "was",
+       "hint": "Word ist das blaue „W“, Excel das grüne „X“, PowerPoint das orange „P“."
+      },
+      "was": {
+       "type": "q",
+       "key": "Dokument-Problem",
+       "text": "Was ist passiert?",
+       "options": [
+        [
+         "Ich finde das Dokument nicht mehr",
+         "t_suche"
+        ],
+        [
+         "Ich sehe eine alte Version",
+         "t_alt"
+        ],
+        [
+         "Nach einem Absturz fehlt meine Arbeit",
+         "t_nicht"
+        ]
+       ],
+       "skip": "t_suche"
+      },
+      "t_suche": {
+       "type": "tip",
+       "title": "Dokument suchen",
+       "steps": [
+        "Öffne das Programm und klicke auf Datei › Öffnen. Schau unter „Zuletzt verwendet“ nach.",
+        "Tippe im Startmenü einen Teil des Dateinamens ein.",
+        "Schau in den Ordnern „Dokumente“, „Downloads“ und „Desktop“, und falls vorhanden in „OneDrive“.",
+        "Lösche nichts und verschiebe nichts, nur nachschauen."
+       ],
+       "next": "gef"
+      },
+      "t_alt": {
+       "type": "tip",
+       "title": "Auf neuere Version prüfen",
+       "steps": [
+        "Schau, ob es die Datei mehrfach gibt, zum Beispiel mit „Kopie“ im Namen oder in OneDrive.",
+        "Datei › Öffnen › „Zuletzt verwendet“ zeigt oft das Änderungsdatum.",
+        "Wenn die Datei in OneDrive liegt: Warte kurz, bis das Wolken-Symbol unten rechts fertig synchronisiert hat.",
+        "Überschreibe und lösche nichts."
+       ],
+       "next": "gef"
+      },
+      "t_nicht": {
+       "type": "tip",
+       "title": "Wiederherstellung ansehen",
+       "steps": [
+        "Öffne das Programm neu. Links erscheint manchmal „Dokumentwiederherstellung“. Wähle die neueste Datei und speichere sie unter neuem Namen.",
+        "Wenn nichts erscheint: Datei › Öffnen › „Zuletzt verwendet“ ansehen.",
+        "Lösche nichts."
+       ],
+       "next": "gef"
+      },
+      "gef": {
+       "type": "q",
+       "key": "Dokument gefunden",
+       "text": "Hast du das Dokument gefunden?",
+       "options": [
+        [
+         "Ja",
+         "e_gef"
+        ],
+        [
+         "Nein",
+         "alle"
+        ]
+       ],
+       "skip": "alle"
+      },
+      "e_gef": {
+       "type": "end",
+       "guess": "Dokument wieder da: war nur woanders gespeichert oder in Wiederherstellung"
+      },
+      "alle": {
+       "type": "q",
+       "key": "Nur ein Programm",
+       "text": "Passiert es nur in diesem Programm oder in allen Office-Programmen?",
+       "options": [
+        [
+         "Nur in diesem Programm",
+         "ph_w"
+        ],
+        [
+         "In allen Office-Programmen",
+         "ph_w"
+        ]
+       ],
+       "skip": "ph_w"
+      },
+      "ph_w": {
+       "type": "photo",
+       "text": "Mach bitte ein Foto oder Bildschirmfoto der Ordner, in denen du gesucht hast.",
+       "next": "e_w"
+      },
+      "e_w": {
+       "type": "end",
+       "guess": "Dokument bleibt verschwunden oder alt: Suche im Papierkorb, OneDrive-Versionen oder Sicherung nötig (gemeinsam, nichts selbst löschen)"
+      }
+     }
+    },
+    {
+     "id": "office.lizenz",
+     "label": "Anmeldung oder Lizenz-Hinweis",
+     "icon": "🔑",
+     "start": "was",
+     "nodes": {
+      "was": {
+       "type": "q",
+       "key": "Hinweis",
+       "text": "Was für einen Hinweis siehst du?",
+       "options": [
+        [
+         "Es fragt nach Konto oder Anmeldung",
+         "pop"
+        ],
+        [
+         "„Produkt nicht aktiviert“ oder gelbe oder rote Leiste",
+         "pop"
+        ],
+        [
+         "Ein Fenster mit Telefonnummer oder Warnung",
+         "pop"
+        ]
+       ],
+       "skip": "pop"
+      },
+      "pop": {
+       "type": "q",
+       "key": "Anruf oder Pop-up",
+       "text": "Wurdest du angerufen oder kam der Hinweis über eine Mail oder eine Internetseite mit Telefonnummer?",
+       "options": [
+        [
+         "Ja",
+         "ph_j"
+        ],
+        [
+         "Nein, nur im Programm",
+         "alle"
+        ]
+       ],
+       "skip": "alle",
+       "hint": "WICHTIG: Microsoft ruft nie an. Rufe keine Nummer an, die in einem Fenster steht."
+      },
+      "ph_j": {
+       "type": "photo",
+       "text": "Mach bitte ein Foto oder Bildschirmfoto des Hinweises (nicht anrufen, nichts anklicken).",
+       "next": "e_j"
+      },
+      "e_j": {
+       "type": "end",
+       "guess": "DRINGEND: Verdacht auf Betrug (falscher Microsoft-Support): Hinweis mit Telefonnummer oder Anruf. Nichts anklicken, keine Daten nennen, Computer prüfen",
+       "urgent": true
+      },
+      "alle": {
+       "type": "q",
+       "key": "Nur ein Programm",
+       "text": "Passiert es nur in diesem Programm oder in allen Office-Programmen?",
+       "options": [
+        [
+         "Nur in diesem Programm",
+         "t_hin"
+        ],
+        [
+         "In allen Office-Programmen",
+         "t_hin"
+        ]
+       ],
+       "skip": "t_hin"
+      },
+      "t_hin": {
+       "type": "tip",
+       "title": "Hinweis nur ansehen",
+       "steps": [
+        "Gib nichts ein, was du nicht kennst. Konto-Fenster sind in Ordnung, wenn du das Konto kennst.",
+        "Schließe das Programm und öffne es neu.",
+        "Starte den PC neu: Startmenü, Ein/Aus-Knopf, „Neu starten“.",
+        "Schreibe dein Passwort bitte nie in die Meldung an uns."
+       ],
+       "next": "ph_h"
+      },
+      "ph_h": {
+       "type": "photo",
+       "text": "Mach bitte ein Foto oder Bildschirmfoto des Hinweises (ohne Passwort sichtbar).",
+       "next": "e_h"
+      },
+      "e_h": {
+       "type": "end",
+       "guess": "Office zeigt Anmelde- oder Lizenz-Hinweis: Konto neu anmelden oder Lizenz prüfen (Fernhilfe)"
+      }
+     }
+    },
+    {
+     "id": "office.drucken",
+     "label": "Drucken aus Word oder Excel klappt nicht",
+     "icon": "🖨️",
+     "start": "prog",
+     "nodes": {
+      "prog": {
+       "type": "q",
+       "key": "Programm",
+       "text": "In welchem Programm passiert es?",
+       "options": [
+        [
+         "Word",
+         "geht"
+        ],
+        [
+         "Excel",
+         "geht"
+        ],
+        [
+         "PowerPoint",
+         "geht"
+        ],
+        [
+         "OneNote oder anderes Office-Programm",
+         "geht"
+        ]
+       ],
+       "skip": "geht",
+       "hint": "Word ist das blaue „W“, Excel das grüne „X“, PowerPoint das orange „P“."
+      },
+      "geht": {
+       "type": "q",
+       "key": "Druckt sonst",
+       "text": "Druckt dein HP-Drucker aus anderen Programmen (zum Beispiel Foto oder Internetseite)?",
+       "options": [
+        [
+         "Ja",
+         "t_wahl"
+        ],
+        [
+         "Nein",
+         "e_dr"
+        ]
+       ],
+       "skip": "t_wahl"
+      },
+      "e_dr": {
+       "type": "end",
+       "guess": "Drucken geht auch sonst nicht: Problem liegt beim Drucker, bitte Weg „Drucker › Druckt nicht“ nutzen"
+      },
+      "t_wahl": {
+       "type": "tip",
+       "title": "Richtigen Drucker auswählen",
+       "steps": [
+        "Klicke in Word oder Excel auf Datei › Drucken.",
+        "Prüfe oben, dass dein HP-Drucker ausgewählt ist und nicht „Microsoft Print to PDF“ oder „An OneNote senden“.",
+        "Prüfe, dass der Drucker eingeschaltet ist und das WLAN-Symbol ruhig leuchtet.",
+        "Klicke dann auf „Drucken“."
+       ],
+       "next": "alle"
+      },
+      "alle": {
+       "type": "q",
+       "key": "Nur ein Programm",
+       "text": "Passiert es nur in diesem Programm oder in allen Office-Programmen?",
+       "options": [
+        [
+         "Nur in diesem Programm",
+         "ph_d"
+        ],
+        [
+         "In allen Office-Programmen",
+         "ph_d"
+        ]
+       ],
+       "skip": "ph_d"
+      },
+      "ph_d": {
+       "type": "photo",
+       "text": "Kommt eine Fehlermeldung, oder steht beim Drucker „Offline“? Dann mach bitte ein Foto oder Bildschirmfoto davon.",
+       "next": "e_d"
+      },
+      "e_d": {
+       "type": "end",
+       "guess": "Drucken aus Office klappt nicht: falscher Drucker ausgewählt oder Drucker offline (siehe Drucker-Weg)"
+      }
+     }
+    },
+    {
+     "id": "office.hilfe",
+     "label": "Wie geht das? (Formatieren, Tabelle, Seitenzahlen)",
+     "icon": "🙋",
+     "start": "prog",
+     "nodes": {
+      "prog": {
+       "type": "q",
+       "key": "Programm",
+       "text": "In welchem Programm passiert es?",
+       "options": [
+        [
+         "Word",
+         "was"
+        ],
+        [
+         "Excel",
+         "was"
+        ],
+        [
+         "PowerPoint",
+         "was"
+        ],
+        [
+         "OneNote oder anderes Office-Programm",
+         "was"
+        ]
+       ],
+       "skip": "was",
+       "hint": "Word ist das blaue „W“, Excel das grüne „X“, PowerPoint das orange „P“."
+      },
+      "was": {
+       "type": "q",
+       "key": "Thema",
+       "text": "Wobei brauchst du Hilfe?",
+       "options": [
+        [
+         "Seitenzahlen einfügen",
+         "t_sz"
+        ],
+        [
+         "Tabelle einfügen",
+         "t_tab"
+        ],
+        [
+         "Schrift oder Aussehen ändern",
+         "t_fmt"
+        ],
+        [
+         "Etwas anderes",
+         "wie"
+        ]
+       ],
+       "skip": "wie"
+      },
+      "t_sz": {
+       "type": "tip",
+       "title": "Seitenzahlen in Word",
+       "steps": [
+        "Klicke oben auf „Einfügen“.",
+        "Klicke auf „Seitenzahl“.",
+        "Wähle „Seitenende“ und eine Vorlage aus."
+       ],
+       "next": "wie"
+      },
+      "t_tab": {
+       "type": "tip",
+       "title": "Tabelle in Word",
+       "steps": [
+        "Klicke oben auf „Einfügen“.",
+        "Klicke auf „Tabelle“.",
+        "Ziehe mit der Maus über so viele Kästchen, wie Spalten und Zeilen nötig sind."
+       ],
+       "next": "wie"
+      },
+      "t_fmt": {
+       "type": "tip",
+       "title": "Schrift ändern",
+       "steps": [
+        "Markiere mit der Maus den Text, den du ändern möchtest.",
+        "Klicke oben auf „Start“.",
+        "Dort stellst du Schriftart, Größe, Fett und Farbe ein."
+       ],
+       "next": "wie"
+      },
+      "wie": {
+       "type": "q",
+       "key": "Erklären oder erledigen",
+       "text": "Möchtest du es erklärt bekommen oder soll es jemand für dich machen?",
+       "options": [
+        [
+         "Bitte erklärt es mir",
+         "ph_f"
+        ],
+        [
+         "Bitte macht es für mich",
+         "ph_f"
+        ]
+       ],
+       "skip": "ph_f"
+      },
+      "ph_f": {
+       "type": "photo",
+       "text": "Wenn du magst: Mach ein Bildschirmfoto von dem, wo du nicht weiterkommst.",
+       "next": "e_f"
+      },
+      "e_f": {
+       "type": "end",
+       "guess": "Anwenderfrage zu Word, Excel oder PowerPoint, keine Störung: Erklärung oder Fernhilfe"
+      }
+     }
+    },
+    {
+     "id": "office.anderes",
+     "label": "Anderes",
+     "icon": "➕",
+     "start": "prog",
+     "nodes": {
+      "prog": {
+       "type": "q",
+       "key": "Programm",
+       "text": "In welchem Programm passiert es?",
+       "options": [
+        [
+         "Word",
+         "seit"
+        ],
+        [
+         "Excel",
+         "seit"
+        ],
+        [
+         "PowerPoint",
+         "seit"
+        ],
+        [
+         "OneNote oder anderes Office-Programm",
+         "seit"
+        ]
+       ],
+       "skip": "seit",
+       "hint": "Word ist das blaue „W“, Excel das grüne „X“, PowerPoint das orange „P“."
+      },
+      "seit": {
+       "type": "q",
+       "key": "Seit wann",
+       "text": "Seit wann ist das so?",
+       "options": [
+        [
+         "Seit heute",
+         "aend"
+        ],
+        [
+         "Seit ein paar Tagen",
+         "aend"
+        ],
+        [
+         "Schon länger",
+         "aend"
+        ]
+       ],
+       "skip": "aend"
+      },
+      "aend": {
+       "type": "q",
+       "key": "Vorher etwas geändert",
+       "text": "Wurde kurz davor etwas verändert?",
+       "options": [
+        [
+         "Ja, ein Update",
+         "a_ph"
+        ],
+        [
+         "Ja, ein Stromausfall",
+         "a_ph"
+        ],
+        [
+         "Ja, neues Gerät oder Umzug",
+         "a_ph"
+        ],
+        [
+         "Nein, nichts",
+         "a_ph"
+        ]
+       ],
+       "skip": "a_ph",
+       "hint": "Zum Beispiel ein Update, ein Stromausfall, ein neues Gerät oder ein Umzug."
+      },
+      "a_ph": {
+       "type": "photo",
+       "text": "Siehst du eine Fehlermeldung oder etwas Auffälliges? Dann mach bitte ein Foto oder ein Bildschirmfoto davon.",
+       "next": "a_e"
+      },
+      "a_e": {
+       "type": "end",
+       "guess": "Anderes Office-Problem: Eingrenzung unklar, bitte die Beschreibung lesen"
+      }
+     }
+    }
+   ]
+  },
+  "fernhilfe": {
+   "subs": [
+    {
+     "id": "fernhilfe.bitte",
+     "label": "Bitte per Fernzugriff helfen",
+     "icon": "🖥️",
+     "start": "wobei",
+     "nodes": {
+      "wobei": {
+       "type": "q",
+       "key": "Wobei Hilfe",
+       "text": "Wobei möchtest du Hilfe?",
+       "options": [
+        [
+         "Etwas am PC funktioniert nicht",
+         "net"
+        ],
+        [
+         "Ich möchte etwas erklärt bekommen",
+         "net"
+        ],
+        [
+         "Etwas einrichten oder installieren",
+         "net"
+        ]
+       ],
+       "skip": "net",
+       "hint": "WICHTIG: Gib ID, Passwort oder Zugriff NIEMALS an Fremde, auch nicht, wenn jemand anruft und sich als Microsoft oder Support ausgibt. Dein Sohn oder deine Tochter braucht von dir nichts davon."
+      },
+      "net": {
+       "type": "q",
+       "key": "Internet geht",
+       "text": "Geht das Internet am PC (öffnet sich zum Beispiel eine Nachrichtenseite)?",
+       "options": [
+        [
+         "Ja",
+         "wann"
+        ],
+        [
+         "Nein",
+         "e_net"
+        ]
+       ],
+       "skip": "wann"
+      },
+      "e_net": {
+       "type": "end",
+       "guess": "Mama bittet um Fernhilfe, aber das Internet am PC geht nicht: erst die Internetverbindung prüfen (siehe WLAN / Internet)"
+      },
+      "wann": {
+       "type": "q",
+       "key": "Wann passt es",
+       "text": "Wann passt es dir?",
+       "options": [
+        [
+         "Jetzt gleich",
+         "e_ok"
+        ],
+        [
+         "Heute Abend",
+         "e_ok"
+        ],
+        [
+         "Egal, wann",
+         "e_ok"
+        ]
+       ],
+       "skip": "e_ok",
+       "hint": "Lass den PC bitte an. Ich melde mich und schaue per Fernzugriff nach. Schalte ihn nicht aus (der Bildschirm darf dunkel sein). Du musst keine Nummer und kein Passwort nennen."
+      },
+      "e_ok": {
+       "type": "end",
+       "guess": "Mama bittet um Hilfe per Fernzugriff (TeamViewer, unbeaufsichtigter Zugriff): PC bleibt an, Zeitwunsch siehe Antworten, bitte melden"
+      }
+     }
+    },
+    {
+     "id": "fernhilfe.fremder",
+     "label": "Jemand Fremdes will auf meinen Computer",
+     "icon": "🚨",
+     "start": "was",
+     "nodes": {
+      "was": {
+       "type": "q",
+       "key": "Was ist passiert",
+       "text": "Was ist passiert?",
+       "options": [
+        [
+         "Jemand Fremdes hat mich angerufen und wollte Zugriff",
+         "noch_a"
+        ],
+        [
+         "Ich habe jemand Fremdem ID oder Passwort gesagt",
+         "noch_a"
+        ],
+        [
+         "Jemand hat sich schon auf meinen Computer geschaltet",
+         "noch_a"
+        ],
+        [
+         "Ich bin unsicher",
+         "noch_b"
+        ]
+       ],
+       "skip": "noch_b",
+       "hint": "Bleib ruhig, es ist nicht deine Schuld. Jetzt: ZUERST TeamViewer schließen, DANN den PC vom Internet trennen (WLAN am PC ausschalten oder den Router ausstecken), DANN deinen Sohn oder deine Tochter anrufen."
+      },
+      "noch_a": {
+       "type": "q",
+       "key": "Noch verbunden",
+       "text": "Läuft die Verbindung noch, oder ist der Anrufer noch dran?",
+       "options": [
+        [
+         "Ja, gerade eben noch",
+         "e_j"
+        ],
+        [
+         "Nein, es ist vorbei",
+         "e_j"
+        ]
+       ],
+       "skip": "e_j",
+       "hint": "Egal, wie die Antwort ist: Jetzt zuerst TeamViewer schließen und das Internet trennen."
+      },
+      "noch_b": {
+       "type": "q",
+       "key": "Etwas getan",
+       "text": "Hast du etwas angeklickt, installiert oder genannt (ID, Passwort, Zugangsdaten)?",
+       "options": [
+        [
+         "Ja",
+         "e_j"
+        ],
+        [
+         "Nein",
+         "ph_u"
+        ]
+       ],
+       "skip": "e_j"
+      },
+      "e_j": {
+       "type": "end",
+       "guess": "DRINGEND: Betrugsverdacht Fernzugriff: Mama hat Fremden Zugriff gegeben oder Daten genannt. TeamViewer schließen, PC vom Internet trennen, Admin anrufen, Passwörter ändern, Bank informieren",
+       "urgent": true
+      },
+      "ph_u": {
+       "type": "photo",
+       "text": "Mach bitte ein Foto oder Bildschirmfoto von dem, was du siehst.",
+       "next": "e_u"
+      },
+      "e_u": {
+       "type": "end",
+       "guess": "VERDACHT AUF BETRUG bei Fernzugriff: Mama ist unsicher, bitte anrufen und prüfen"
+      }
+     }
+    },
+    {
+     "id": "fernhilfe.tvgeht",
+     "label": "TeamViewer funktioniert nicht",
+     "icon": "🔧",
+     "start": "was",
+     "nodes": {
+      "was": {
+       "type": "q",
+       "key": "Was siehst du",
+       "text": "Was siehst du bei TeamViewer (Symbol unten rechts neben der Uhr oder Fenster)?",
+       "options": [
+        [
+         "Eine Fehlermeldung",
+         "net"
+        ],
+        [
+         "Das Symbol fehlt",
+         "net"
+        ],
+        [
+         "Das Symbol ist rot oder grau",
+         "net"
+        ],
+        [
+         "Ich sehe nichts Auffälliges, der Zugriff klappt nicht",
+         "net"
+        ]
+       ],
+       "skip": "net",
+       "hint": "Das Symbol ist ein blauer Kreis mit zwei Pfeilen. Es sitzt unten rechts neben der Uhr, manchmal hinter dem kleinen Pfeil nach oben."
+      },
+      "net": {
+       "type": "q",
+       "key": "Internet geht",
+       "text": "Geht das Internet am PC?",
+       "options": [
+        [
+         "Ja",
+         "t_neu"
+        ],
+        [
+         "Nein",
+         "e_net"
+        ]
+       ],
+       "skip": "t_neu"
+      },
+      "e_net": {
+       "type": "end",
+       "guess": "TeamViewer geht nicht, weil das Internet fehlt: erst die Internetverbindung prüfen (siehe WLAN / Internet)"
+      },
+      "t_neu": {
+       "type": "tip",
+       "title": "PC neu starten",
+       "steps": [
+        "Speichere offene Arbeit.",
+        "Starte den PC neu: Startmenü, Ein/Aus-Knopf, „Neu starten“.",
+        "Warte zwei Minuten, bis der PC ganz hochgefahren ist, und lass ihn dann an.",
+        "Installiere oder lösche nichts."
+       ],
+       "next": "ph_t"
+      },
+      "ph_t": {
+       "type": "photo",
+       "text": "Mach bitte ein Foto oder Bildschirmfoto von dem, was TeamViewer anzeigt.",
+       "next": "e_t"
+      },
+      "e_t": {
+       "type": "end",
+       "guess": "TeamViewer ist nicht erreichbar: Programm, Dienst oder Konto-Zuordnung prüfen (Admin, evtl. TeamViewer neu einrichten)"
+      }
+     }
+    },
+    {
+     "id": "fernhilfe.anderes",
+     "label": "Anderes",
+     "icon": "➕",
+     "start": "a_seit",
+     "nodes": {
+      "a_seit": {
+       "type": "q",
+       "key": "Seit wann",
+       "text": "Seit wann ist das so?",
+       "options": [
+        [
+         "Seit heute",
+         "a_aend"
+        ],
+        [
+         "Seit ein paar Tagen",
+         "a_aend"
+        ],
+        [
+         "Schon länger",
+         "a_aend"
+        ]
+       ],
+       "skip": "a_aend"
+      },
+      "a_aend": {
+       "type": "q",
+       "key": "Vorher etwas geändert",
+       "text": "Wurde kurz davor etwas verändert?",
+       "options": [
+        [
+         "Ja, ein Update",
+         "a_ph"
+        ],
+        [
+         "Ja, ein Stromausfall",
+         "a_ph"
+        ],
+        [
+         "Ja, neues Gerät oder Umzug",
+         "a_ph"
+        ],
+        [
+         "Nein, nichts",
+         "a_ph"
+        ]
+       ],
+       "skip": "a_ph",
+       "hint": "Zum Beispiel ein Update, ein Stromausfall, ein neues Gerät oder ein Umzug."
+      },
+      "a_ph": {
+       "type": "photo",
+       "text": "Siehst du eine Fehlermeldung oder etwas Auffälliges? Dann mach bitte ein Foto oder ein Bildschirmfoto davon.",
+       "next": "a_e"
+      },
+      "a_e": {
+       "type": "end",
+       "guess": "Anderes Problem (Fernhilfe): Eingrenzung unklar, bitte die Beschreibung lesen"
       }
      }
     }

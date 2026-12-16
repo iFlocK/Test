@@ -6,7 +6,7 @@ const STATUS = { neu: "Neu", in_arbeit: "In Arbeit", wartet: "Wartet auf Rückme
 const COLS = ["neu", "in_arbeit", "wartet", "erledigt"];
 const PRIO = { niedrig: "Niedrig", normal: "Normal", hoch: "Hoch", dringend: "Dringend" };
 const PRIO_RANK = { dringend: 3, hoch: 2, normal: 1, niedrig: 0 };
-const FRAUD_SUBS = new Set(["sonstiges.verdacht", "windows.meldung"]); // Betrugs-/Phishing-Unterkategorien
+const FRAUD_SUBS = new Set(["sonstiges.verdacht", "windows.meldung", "outlook.verdacht", "outlook.anhang", "office.lizenz", "fernhilfe.fremder"]); // Betrugs-/Phishing-Unterkategorien
 const DONE_STEP = 5;
 const FILTER_KEY = "mh_admin_filters2";
 

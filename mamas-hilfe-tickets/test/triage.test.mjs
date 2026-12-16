@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import TREE from "../public/triage-data.js";
 
-const CATS = ["iphone", "windows", "wlan", "drucker", "sonstiges"];
+const CATS = ["iphone", "windows", "wlan", "drucker", "outlook", "office", "fernhilfe", "sonstiges"];
 let subs = 0, nodesTotal = 0, qTotal = 0, minQ = 99, maxQ = 0, paths = 0, maxScreens = 0;
 const ids = new Set();
 const problems = [];

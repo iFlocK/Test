@@ -14,6 +14,9 @@ export const CATEGORIES: Record<string, string> = {
   windows: "Windows-PC",
   wlan: "WLAN / Internet",
   drucker: "Drucker",
+  outlook: "Outlook / E-Mail",
+  office: "Word / Excel / Office",
+  fernhilfe: "Fernhilfe (TeamViewer)",
   sonstiges: "Sonstiges",
 };
 export const STATUSES = ["neu", "in_arbeit", "wartet", "erledigt"];

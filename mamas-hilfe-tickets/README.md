@@ -1,6 +1,6 @@
 # Meine Hilfe – kleines Ticket-System
 
-Mama meldet IT-Probleme (iPhone, Windows-PC, WLAN, Drucker, Sonstiges) mit Text und Fotos. Der Admin sieht alle Meldungen, antwortet, setzt Status und Priorität und schließt sie ab. Alle Texte sind deutsch. Die App ist eine PWA (aufs iPhone und den Windows-PC installierbar).
+Mama meldet IT-Probleme (iPhone, Windows-PC, WLAN, Drucker, Outlook / E-Mail, Word / Excel / Office, Fernhilfe, Sonstiges) mit Text und Fotos. Der Admin sieht alle Meldungen, antwortet, setzt Status und Priorität und schließt sie ab. Alle Texte sind deutsch. Die App ist eine PWA (aufs iPhone und den Windows-PC installierbar).
 
 Live: https://mamas-hilfe-tickets.netlify.app (Mama) · https://mamas-hilfe-tickets.netlify.app/admin/ (Admin) · /hilfe.html (Installationsanleitung)
 
@@ -65,6 +65,14 @@ Admin: Kanban-Board mit den Spalten Neu, In Arbeit, Wartet auf Rückmeldung, Erl
 ## Eingrenzungs-Assistent
 
 Mama wählt Gerät (Kategorie), dann eine Unterkategorie (z. B. Drucker › „Druckt nicht“), beantwortet 2 bis 5 einfache Fragen (je ein Bildschirm, immer mit „Zurück“ und „Weiß ich nicht“) und bekommt ggf. einen Tipp. „Hat geholfen“ beendet den Ablauf ohne Ticket (nur ein stiller Zähler „selbst gelöst“, sichtbar in den Admin-Einstellungen). „Hat nicht geholfen“ führt zum Ticket mit vorausgefüllter Beschreibung; Mama kann ergänzen und Bilder anhängen. „Ich schreibe es lieber selbst“ überspringt den Assistenten jederzeit.
+
+Kategorien und Geräte (Stand Mamas Ausstattung: iPhone 14 Pro Max mit Apple-Mail-App, Windows-11-PC mit Outlook-App und Microsoft Office, TeamViewer, HP-Drucker 4120e):
+- **Outlook / E-Mail** (`outlook`): 11 Unterkategorien (empfangen, senden/Postausgang, Passwort/Anmeldung, Start/Absturz, Anhang, Postfach voll, Mails weg/Spam, verdächtige Mail, Kalender/Kontakte, Signatur/Aussehen/Wie geht das, Anderes). Die Geräte-Frage kennt nur „Windows-PC (Outlook-App)“ und „iPhone (Mail-App von Apple)“; Browser (outlook.com/office.com) dient als Gegentest. `sonstiges.email` bleibt für alte Tickets und verweist auf Outlook.
+- **Word / Excel / Office** (`office`): Start/Absturz, Datei öffnen/speichern/gesperrt, Dokument weg/falsche Version, Anmeldung/Lizenz (mit Betrugspfad „falscher Microsoft-Support“), Drucken, Wie geht das, Anderes. Keine Schritte zum Reparieren/Neuinstallieren/Löschen.
+- **Fernhilfe (TeamViewer)** (`fernhilfe`): „Bitte per Fernzugriff helfen“ (PC anlassen, Internet prüfen, Zeitwunsch; der Zugriff ist unbeaufsichtigt eingerichtet, es werden keine ID/Passwörter abgefragt), „Jemand Fremdes will auf meinen Computer“ (Betrugspfad, Priorität Dringend), „TeamViewer funktioniert nicht“, Anderes.
+- **Drucker** ist auf den HP 4120e abgestimmt (Touchdisplay, WLAN-Symbol, iPhone-Druck per Teilen-Menü/AirPrint oder HP Smart, Windows 11 › Drucker & Scanner, Instant-Ink-Hinweis). Keine Reset-/Treiber-Deinstallationsschritte.
+- Betrugspfade (`urgent`): `outlook.verdacht`, `outlook.anhang` (Anhang von Fremdem geöffnet), `office.lizenz`, `fernhilfe.fremder`, `sonstiges.verdacht`, `windows.meldung`. Priorität Hoch (Fernhilfe: Dringend), Benachrichtigung „DRINGEND“, Kanban-Kennzeichnung „Betrugsverdacht“.
+- Das Ticketformular zeigt bei Outlook, Office, Fernhilfe und Konto-/E-Mail-Themen den Hinweis, nie ein Passwort in die Meldung zu schreiben.
 
 Das Ticket speichert `triage` strukturiert: `{sub, steps:[{key,a}], tips:[{title,result}], guess, urgent}`. Der Admin sieht oben im Ticket den Block „Eingrenzung“ (Lesetext, Liste, Vermutung); Unterkategorie in Liste, Filter und Suche. Alte Tickets ohne `triage` funktionieren unverändert. Die API prüft Typen und Längen und verwirft unbekannte Unterkategorien; Anzeige immer als Text (kein HTML).
 
