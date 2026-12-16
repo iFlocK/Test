@@ -40,6 +40,20 @@ export async function saveTicket(t: any): Promise<void> {
   await ticketsStore().setJSON(tkey(String(t.id)), t);
 }
 
+// Setzt ein Kennzeichen zurück, ohne gleichzeitige Änderungen zu überschreiben (nur bei unverändertem Stand speichern).
+export async function clearTicketFlag(id: string, flag: string): Promise<void> {
+  if (!/^\d{1,9}$/.test(id)) return;
+  const store = ticketsStore();
+  for (let i = 0; i < 5; i++) {
+    const cur = await store.getWithMetadata(tkey(id), { type: "json" });
+    const t: any = cur?.data;
+    if (!t || !t[flag]) return;
+    t[flag] = false;
+    const res = await store.setJSON(tkey(id), t, { onlyIfMatch: cur!.etag });
+    if (res.modified) return;
+  }
+}
+
 export async function deleteTicket(id: string): Promise<void> {
   await ticketsStore().delete(tkey(id));
 }

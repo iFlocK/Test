@@ -4,7 +4,7 @@ import {
   HttpError, SECURITY_HEADERS, COOKIE, getRole, safeEqual, signJwt, sessionCookie, randomId, type Role,
 } from "../lib/security.mts";
 import {
-  CATEGORIES, STATUSES, PRIORITIES, LIMITS, getTicket, saveTicket, deleteTicket, listTickets, nextNumber,
+  CATEGORIES, STATUSES, PRIORITIES, LIMITS, getTicket, saveTicket, clearTicketFlag, deleteTicket, listTickets, nextNumber,
   imagesStore, settingsStore, pushStore, getSettings, DEFAULT_SETTINGS,
 } from "../lib/store.mts";
 import { assertNotLimited, registerFailure, clearFailures } from "../lib/ratelimit.mts";
@@ -253,9 +253,7 @@ async function getTicketRoute(id: string, role: Exclude<Role, null>) {
   const flag = role === "admin" ? "unreadByAdmin" : "unreadByUser";
   const view = viewTicket(t, role);
   if (t[flag]) {
-    // Frisch nachladen, damit eine gleichzeitige Änderung (z. B. Statuswechsel) nicht überschrieben wird.
-    const fresh = await getTicket(id);
-    if (fresh && fresh[flag]) { fresh[flag] = false; await saveTicket(fresh); }
+    await clearTicketFlag(id, flag);
   }
   return json({ ticket: view });
 }
