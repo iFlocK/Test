@@ -98,6 +98,12 @@ Live unter https://nextup-filme-serien.netlify.app (Netlify-Projekt `nextup-film
   Grauer Haken, wenn alles Erschienene gesehen ist, aber weitere Folgen kommen können.
 - **Popcorn-Regen** beim Markieren eines Films als gesehen und wenn eine Serie komplett wird (nicht bei jeder einzelnen Folge).
 - **Suchfeld** mit X zum Leeren.
+- **Gestaltung nach Apples Bewegungs- und Design-Prinzipien** (Skill „apple-design“ von Emil Kowalski):
+  Detailfenster auf dem Handy mit Federn (damping 1, response 0,35 zum Öffnen; 0,8 / 0,3 beim Zurückfedern nach Schwung),
+  1:1-Ziehen mit 10-px-Schwelle, Gummiband-Widerstand, Schwung-Hochrechnung (`project`, 0,998) und Tempo-Übergabe beim Loslassen,
+  jederzeit wieder greifbar. Rückmeldung schon beim Drücken (`:active`, scale 0,97 in 100 ms). Schrift in rem auf Basis 17 px,
+  auf dem iPhone über `-apple-system-body` an die eingestellte Textgröße gekoppelt; Buchstabenabstand je nach Größe.
+  Beachtet „Bewegung reduzieren“ (Überblenden statt Fahrten), „Transparenz reduzieren“ und „Kontrast erhöhen“.
 - **Kino-Locator** (eigener Reiter): Kinos in der Nähe aus OpenStreetMap über Nominatim (`nominatim.openstreetmap.org`, ohne Schlüssel,
   direkt aus dem Browser, kein Netlify-Guthaben). Standort per Browser-Abfrage erst auf Knopfdruck, sonst Ort oder PLZ eingeben.
   Suche im Umkreis von etwa 25 km, bei weniger als 3 Treffern etwa 60 km; sortiert nach Entfernung, höchstens 25.
