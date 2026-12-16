@@ -23,7 +23,8 @@ const base = { locale: "de-DE", timezoneId: "Europe/Berlin" };
 const iphone = { ...devices["iPhone 13"], viewport: { width: 390, height: 844 }, ...base };
 const narrow = { ...devices["iPhone 13"], viewport: { width: 360, height: 740 }, ...base };
 const desk = { viewport: { width: 1280, height: 800 }, ...base };
-const settle = (p, ms = 450) => p.waitForTimeout(ms);
+const settle = async (p, ms = 450) => { await p.waitForTimeout(ms); await p.waitForFunction(() => !document.querySelector("[data-moving]"), null, { timeout: 5000 }).catch(() => {}); await p.waitForTimeout(120); };
+const openFilters = async (p) => { if (!(await p.locator(".toolbar.open").count())) await p.click(".filter-toggle"); };
 const shot = async (p, name, full = false) => { await settle(p); await p.screenshot({ path: `${OUT}/${name}.png`, fullPage: full }); };
 
 const browser = await chromium.launch();
@@ -163,15 +164,6 @@ for (const [pg, tag] of [[m390, "390"], [m360, "360"], [mdesk, "desktop"]]) {
 }
 await m390.goto(`${BASE}/?t=${TOKEN}#new`); await m390.waitForSelector("a.tile-link"); assert.equal(await m390.locator("a.tile-link").count(), 8); ok("Kategorieliste mit 8 Einträgen, neue Ansichten bei 390, 360 und Desktop ohne Überlauf, mit gutem Kontrast");
 
-// reduced motion
-const mrm = await mk({ ...iphone, reducedMotion: "reduce" }, "mama-rm");
-await mrm.goto(`${BASE}/?t=${TOKEN}#new/windows.start`); await mrm.waitForSelector("h1.wiz-q");
-const dur = await mrm.evaluate(() => parseFloat(getComputedStyle(document.querySelector(".screen")).animationDuration));
-assert.ok(dur < 0.01, "Animationsdauer " + dur); ok("prefers-reduced-motion: Übergänge abgeschaltet");
-const dur2 = await mama.evaluate(() => 0); void dur2;
-await mama.goto(`${BASE}/?t=${TOKEN}#new/windows.start`); await mama.waitForSelector("h1.wiz-q");
-assert.ok(await mama.evaluate(() => parseFloat(getComputedStyle(document.querySelector(".screen")).animationDuration)) > 0.1); ok("Ohne Einstellung: sanfter Übergang aktiv");
-
 // ================= Admin Desktop 1280x800
 await admin.goto(`${BASE}/admin/#/`); await admin.waitForSelector(".kcard");
 await shot(admin, "70-design-admin-board-desktop");
@@ -203,7 +195,7 @@ await admin.waitForSelector(".menu[role=menu]");
 await shot(admin, "73-design-admin-menue-desktop");
 assert.equal(await admin.locator(".menu button").count(), 3);
 await admin.keyboard.press("ArrowDown"); await admin.keyboard.press("Escape");
-assert.equal(await admin.locator(".menu").count(), 0); assert.equal(await admin.evaluate(() => document.activeElement.className.includes("kc-more")), true); ok("Verschieben-Menü: per Tastatur öffnen, Pfeiltasten, Esc schließt und gibt den Fokus zurück");
+await admin.waitForSelector(".menu", { state: "detached" }); assert.equal(await admin.evaluate(() => document.activeElement.className.includes("kc-more")), true); ok("Verschieben-Menü: per Tastatur öffnen, Pfeiltasten, Esc schließt und gibt den Fokus zurück");
 await admin.locator(`.kcard[data-id="${t5}"] .kc-more`).click();
 await admin.click(".menu-item.s-in_arbeit");
 await admin.waitForFunction(([id]) => document.querySelector(`.kcard[data-id="${id}"]`)?.closest(".col")?.dataset.status === "in_arbeit", [t5]);
@@ -217,6 +209,7 @@ assert.equal(await admin.locator(".kcard").count(), 1); assert.equal(await admin
 await admin.fill("input[type=search]", `#${t3}`); await admin.waitForTimeout(200);
 assert.equal(await admin.locator(`.kcard[data-id="${t3}"]`).count(), 1); ok("Suche nach Ticketnummer");
 await admin.fill("input[type=search]", "");
+await openFilters(admin);
 await admin.selectOption("select >> nth=0", "wlan"); await admin.waitForTimeout(200);
 assert.ok((await admin.locator(".kcard").allInnerTexts()).every((t) => t.includes("WLAN"))); ok("Filter nach Kategorie");
 await admin.selectOption("select >> nth=0", "");
@@ -283,6 +276,7 @@ for (const [label, opts, suffix] of [["390", iphone, "iphone"], ["360", narrow, 
   await am.waitForSelector(".menu.sheet");
   await shot(am, `82-design-admin-menue-${suffix}`);
   await am.click(".menu-item.s-wartet");
+  await am.waitForSelector(".menu", { state: "detached" });
   await am.waitForFunction(([id]) => document.querySelector(`.kcard[data-id="${id}"]`)?.closest(".col")?.dataset.status === "wartet", [t4]);
   await expectStatus(am, t4, "wartet");
   // Filter-Umschalter
@@ -292,7 +286,7 @@ for (const [label, opts, suffix] of [["390", iphone, "iphone"], ["360", narrow, 
   // Detail als Vollbild
   await am.goto(`${BASE}/admin/#/t/${t2}`); await am.waitForSelector("aside.drawer .triage"); await settle(am);
   const b2 = await am.locator("aside.drawer").boundingBox();
-  assert.ok(Math.abs(b2.width - opts.viewport.width) < 2 && b2.x < 2); 
+  assert.ok(Math.abs(b2.width - opts.viewport.width) < 2 && b2.x < 2, JSON.stringify(b2) + await am.evaluate(() => [document.querySelector("aside.drawer").style.transform, document.querySelector("aside.drawer").dataset.moving, document.querySelectorAll("aside.drawer").length].join("|"))); 
   assert.equal((await audit(am)).overflow, false);
   await shot(am, `84-design-admin-drawer-${suffix}`);
   await am.click("aside.drawer a[aria-label=Schließen]"); await am.waitForFunction(() => !document.querySelector("aside.drawer"));
@@ -301,9 +295,136 @@ for (const [label, opts, suffix] of [["390", iphone, "iphone"], ["360", narrow, 
   ok(`Admin ${label} px: Tabs/Wischen, Verschieben-Menü als Sheet, Filter, Detail im Vollbild, Einstellungen ohne Überlauf`);
 }
 
+
+// ================= Apple-Design: Rückmeldung, Federn, Gesten, Material, Barrierefreiheit =================
+const tapStyle = async (page, sel) => page.evaluate((q) => getComputedStyle(document.querySelector(q)).transform, sel);
+const scaleOf = (m) => (m && m !== "none" ? +m.match(/matrix\(([-\d.e]+)/)[1] : 1);
+
+// 1) Druck-Feedback sofort beim Berühren (nicht erst beim Loslassen)
+await mama.goto(`${BASE}/?t=${TOKEN}`); await mama.waitForSelector("a.cta");
+const cb = await mama.locator("a.cta").boundingBox();
+await mama.mouse.move(cb.x + cb.width / 2, cb.y + cb.height / 2); await mama.mouse.down();
+await mama.waitForTimeout(160);
+const pressed = scaleOf(await tapStyle(mama, "a.cta"));
+await mama.mouse.move(5, 5); await mama.mouse.up();
+assert.ok(pressed < 0.99, "Druck-Feedback fehlt: scale " + pressed); ok(`Druck-Feedback beim Berühren: scale ${pressed.toFixed(3)} (ohne Loslassen)`);
+await mama.waitForTimeout(250);
+assert.equal(scaleOf(await tapStyle(mama, "a.cta")), 1); ok("Wegziehen bricht ab: Taste federt zurück, es wurde nicht ausgelöst"); assert.ok(!mama.url().includes("#new"));
+
+// 2) Federn im Assistenten, Zwischenzustände sichtbar (normale Bewegung)
+await mama.goto(`${BASE}/?t=${TOKEN}#new/windows.start`); await mama.waitForSelector("h1.wiz-q");
+await settle(mama);
+await mama.click("button.opt >> nth=0");
+const mid = await mama.waitForFunction(() => { const t = getComputedStyle(document.querySelector(".screen")).transform; return t !== "none" ? t : false; }, null, { polling: "raf", timeout: 2000 });
+assert.ok(await mid.jsonValue()); ok("Assistent: Übergang läuft über Federn (Zwischenzustand mit transform sichtbar)");
+await settle(mama);
+assert.equal(await mama.evaluate(() => getComputedStyle(document.querySelector(".screen")).transform), "none"); ok("Assistent: nach dem Übergang kein dauerhaftes transform (keine Fehlstellung)");
+
+// 3) Bewegung reduzieren: keine Transform-Animation, kurzes Überblenden
+const mrm = await mk({ ...iphone, reducedMotion: "reduce" }, "mama-rm");
+await mrm.goto(`${BASE}/?t=${TOKEN}#new/windows.start`); await mrm.waitForSelector("h1.wiz-q");
+await mrm.click("button.opt >> nth=0");
+const tr = await mrm.evaluate(async () => { const out = []; for (let i = 0; i < 12; i++) { const el = document.querySelector(".screen"); out.push(getComputedStyle(el).transform); await new Promise((r) => requestAnimationFrame(r)); } return out; });
+assert.ok(tr.every((t) => t === "none"), "Transform bei reduzierter Bewegung: " + tr.join("|"));
+assert.ok(await mrm.evaluate(() => !getComputedStyle(document.querySelector("button.opt")).transitionProperty.includes("transform")));
+assert.equal(await mrm.evaluate(() => document.querySelectorAll("[data-moving]").length), 0); ok("prefers-reduced-motion: keine Transform-Animation, kein Federlauf (nur Überblenden)");
+const mrmA = await mk({ ...iphone, reducedMotion: "reduce" }, "admin-rm");
+await mrmA.goto(`${BASE}/admin/`); await mrmA.fill("#pw", PW); await mrmA.click("button:has-text('Anmelden')"); await mrmA.waitForSelector(".kcard");
+await mrmA.goto(`${BASE}/admin/#/t/${t2}`); await mrmA.waitForSelector("aside.drawer .triage");
+assert.equal(await mrmA.evaluate(() => getComputedStyle(document.querySelector("aside.drawer")).transform), "none"); ok("Reduzierte Bewegung: Seitenleiste erscheint ohne Slide");
+
+// 4) Transparenz reduzieren / Kontrast: Regeln vorhanden, Glasflächen mit Blur
+const mats = await mama.evaluate(() => {
+  const media = []; const walk = (rules) => { for (const r of rules) { if (r.media) { media.push(r.media.mediaText + " => " + r.cssText); } } };
+  for (const sh of document.styleSheets) { try { walk(sh.cssRules); } catch { /* */ } }
+  const nb = document.querySelector(".navbar, .wiz-top"); return { media, blur: nb ? getComputedStyle(nb).backdropFilter : "" };
+});
+assert.ok(mats.media.some((m) => /prefers-reduced-transparency/.test(m) && /--glass-blur:\s*none/.test(m)), "Regel für reduzierte Transparenz fehlt");
+assert.ok(mats.media.some((m) => /prefers-contrast: more/.test(m) && /--glass-bg/.test(m)), "Regel für mehr Kontrast fehlt");
+ok("Material: Regeln für „Transparenz reduzieren“ (deckend, kein Blur) und „Mehr Kontrast“ vorhanden");
+await mama.goto(`${BASE}/?t=${TOKEN}#new`); await mama.waitForSelector("a.tile-link");
+assert.ok((await mama.evaluate(() => getComputedStyle(document.querySelector(".navbar")).backdropFilter)).includes("blur")); ok("Kopfleiste ist eine durchscheinende Ebene (backdrop-filter: blur)");
+
+// 5) 200-% Textgröße ohne horizontales Scrollen
+const big = await mk(iphone, "mama-200"); await big.addInitScript(() => { const st = document.createElement("style"); st.textContent = "html{font-size:225% !important}"; document.addEventListener("DOMContentLoaded", () => document.head.append(st)); });
+for (const [name, hash, sel] of [["start", "", ".ticket-card"], ["kategorien", "#new", "a.tile-link"], ["outlook", "#new/outlook", "a.sub-link"], ["frage", "#new/outlook.senden", "h1.wiz-q"], ["formular", "#write/drucker", "#desc"]]) {
+  await big.goto(`${BASE}/?t=${TOKEN}${hash}`); await big.waitForSelector(sel); await settle(big, 300);
+  const a2 = await audit(big); assert.equal(a2.overflow, false, "200 % Text, Mama " + name + " scrollt horizontal");
+  await shot(big, `65-design-text200-mama-${name}`, true);
+}
+const bigA = await mk(iphone, "admin-200"); await bigA.addInitScript(() => { const st = document.createElement("style"); st.textContent = "html{font-size:200% !important}"; document.addEventListener("DOMContentLoaded", () => document.head.append(st)); });
+await bigA.goto(`${BASE}/admin/`); await bigA.fill("#pw", PW); await bigA.click("button:has-text('Anmelden')"); await bigA.waitForSelector(".kcard"); await settle(bigA, 300);
+assert.equal((await audit(bigA)).overflow, false, "200 % Text, Admin-Board"); await shot(bigA, "66-design-text200-admin-board");
+await bigA.goto(`${BASE}/admin/#/t/${t2}`); await bigA.waitForSelector("aside.drawer .triage"); await settle(bigA, 300);
+assert.equal((await audit(bigA)).overflow, false, "200 % Text, Admin-Detail"); await shot(bigA, "67-design-text200-admin-detail");
+ok("200 % Textgröße: Mama-Ansichten und Admin ohne horizontales Scrollen");
+
+// 6) Gesten (Admin mobil): Sheet folgt dem Finger, ist beim Schließen wieder greifbar, Wisch schließt
+const ag = await mk(iphone, "admin-gesten");
+await ag.goto(`${BASE}/admin/`); await ag.fill("#pw", PW); await ag.click("button:has-text('Anmelden')"); await ag.waitForSelector(".kcard");
+await ag.locator(".col.s-neu .kc-more").first().click();
+await ag.waitForSelector(".menu.sheet");
+// Unterbrechbar: während das Sheet noch hochfedert, wieder greifen; die Bewegung startet vom sichtbaren Wert
+{
+  const b0 = await ag.locator(".menu.sheet").boundingBox();
+  const px = b0.x + b0.width / 2, py = Math.min(b0.y + 10, 835);
+  await ag.mouse.move(px, py); await ag.mouse.down(); await ag.waitForTimeout(120);
+  const g0 = await ag.locator(".menu.sheet").boundingBox();
+  await ag.mouse.move(px, py - 40, { steps: 3 }); await ag.waitForTimeout(120);
+  const g1 = await ag.locator(".menu.sheet").boundingBox();
+  assert.ok(Math.abs((g0.y - g1.y) - 40) <= 4, `greifen beim Öffnen: Start vom sichtbaren Wert (Δ ${g0.y - g1.y})`);
+  await ag.mouse.up(); ok("Unterbrechbar: Sheet mitten in der Bewegung gegriffen, es folgt dem Finger ab dem sichtbaren Wert");
+}
+await settle(ag);
+const sh0 = await ag.locator(".menu.sheet").boundingBox();
+const gx = sh0.x + sh0.width / 2, gy = sh0.y + 14; // Griffleiste
+await ag.mouse.move(gx, gy); await ag.mouse.down(); await ag.mouse.move(gx, gy + 60, { steps: 4 });
+const sh1 = await ag.locator(".menu.sheet").boundingBox();
+assert.ok(Math.abs(sh1.y - (sh0.y + 60)) <= 3, `Sheet folgt dem Finger 1:1 (Δ ${sh1.y - sh0.y})`);
+await ag.mouse.move(gx, gy + 20, { steps: 3 });
+const sh2 = await ag.locator(".menu.sheet").boundingBox();
+assert.ok(Math.abs(sh2.y - (sh0.y + 20)) <= 3); ok("Sheet folgt dem Finger 1:1 (auch rückwärts), ohne Sprung zur Mitte");
+await ag.mouse.move(gx, gy - 70, { steps: 3 });
+const sh3 = await ag.locator(".menu.sheet").boundingBox();
+assert.ok(sh3.y < sh0.y && sh0.y - sh3.y < 70 * 0.55, `weicher Rand: Zug ${sh0.y - sh3.y}px bei 70px Fingerweg`); ok("Weicher Rand über der Offenposition (Rubber-Banding)");
+await ag.mouse.up(); await settle(ag);
+assert.ok(Math.abs((await ag.locator(".menu.sheet").boundingBox()).y - sh0.y) <= 2); ok("Loslassen ohne Schwung: Sheet federt in die Offenposition zurück");
+// kräftiger Wisch nach unten schließt (Schwung)
+await ag.mouse.move(gx, gy); await ag.mouse.down();
+for (let i = 1; i <= 6; i++) { await ag.mouse.move(gx, gy + i * 22); await ag.waitForTimeout(8); }
+await ag.mouse.up();
+await ag.waitForTimeout(500);
+await ag.waitForSelector(".menu", { state: "detached" }); ok("Wisch nach unten schließt das Sheet");
+// Wisch nach rechts schließt die Ticketdetails (echte Touch-Ereignisse über CDP)
+const cdp = await ag.context().newCDPSession(ag);
+const touch = async (pts, dt = 16) => {
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [pts[0]] });
+  for (const p of pts.slice(1)) { await ag.waitForTimeout(dt); await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [p] }); }
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+};
+const line = (x0, y0, x1, y1, n = 10) => Array.from({ length: n + 1 }, (_, i) => ({ x: x0 + ((x1 - x0) * i) / n, y: y0 + ((y1 - y0) * i) / n }));
+await ag.goto(`${BASE}/admin/#/t/${t2}`); await ag.waitForSelector("aside.drawer .triage"); await settle(ag);
+await touch(line(150, 500, 160, 300)); // überwiegend vertikal: scrollt, schließt nicht
+await ag.waitForTimeout(300);
+assert.equal(await ag.locator("aside.drawer").count(), 1); ok("Vertikales Wischen schließt die Seitenleiste nicht (Scrollen hat Vorrang)");
+const dm = await ag.evaluate(() => 0); void dm;
+await touch(line(60, 420, 330, 430, 8));
+await ag.waitForSelector("aside.drawer", { state: "detached", timeout: 4000 });
+assert.ok(ag.url().endsWith("#/")); ok("Wisch nach rechts schließt das Ticketdetail (Feder, Schwung), Adresse zurück auf die Übersicht");
+// Assistent: Wisch zurück
+const mw = await mk(iphone, "mama-wisch"); const cdpM = await mw.context().newCDPSession(mw);
+await mw.goto(`${BASE}/?t=${TOKEN}#new/windows.start`); await mw.waitForSelector("h1.wiz-q"); await settle(mw);
+const q1 = await mw.innerText("h1.wiz-q"); await mw.click("button.opt >> nth=0"); await settle(mw);
+assert.notEqual(await mw.innerText("h1.wiz-q").catch(() => q1), q1);
+const swipe = async (pts, dt = 14) => { await cdpM.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [pts[0]] }); for (const p of pts.slice(1)) { await mw.waitForTimeout(dt); await cdpM.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [p] }); } await cdpM.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); };
+await swipe(line(40, 500, 100, 505, 6), 70); await settle(mw, 300); // kurzer, langsamer Zug: federt zurück
+assert.notEqual(await mw.innerText("h1.wiz-q").catch(() => q1), q1);
+await swipe(line(30, 500, 330, 505, 8)); await settle(mw);
+assert.equal(await mw.innerText("h1.wiz-q"), q1); ok("Assistent: kurzer Wisch federt zurück, langer Wisch nach rechts geht eine Frage zurück");
+
 // ---------------- Service Worker und Icons
 const swv = await (await fetch(`${BASE}/sw.js`)).text();
-assert.match(swv, /mh-shell-v4/); assert.match(swv, /\/tokens\.css/); assert.match(swv, /\/icons\.js/); ok("Service Worker: Cache-Version v4, neue Dateien im Cache");
+assert.match(swv, /mh-shell-v5/); assert.match(swv, /\/tokens\.css/); assert.match(swv, /\/icons\.js/); ok("Service Worker: Cache-Version v5, neue Dateien im Cache");
 
 // ---------------- Aufräumen
 if (process.env.KEEP !== "1") {

@@ -94,15 +94,16 @@ export const CATEGORIES = {
 };
 
 // ---------------------------------------------------------------- Toast
-export function toast(msg, isError = false) {
+export function toast(msg, isError = false, action = null) {
   let host = $(".toast-host");
   if (!host) {
     host = h("div", { class: "toast-host", "aria-live": "polite", role: "status" });
     document.body.append(host);
   }
-  const t = h("div", { class: "toast" + (isError ? " err" : "") }, msg);
+  const t = h("div", { class: "toast" + (isError ? " err" : "") }, h("span", null, msg),
+    action ? h("button", { type: "button", class: "toast-action", onclick: () => { t.remove(); action.onClick(); } }, action.label) : null);
   host.append(t);
-  setTimeout(() => t.remove(), isError ? 6000 : 3200);
+  setTimeout(() => t.remove(), isError ? 6000 : action ? 6500 : 3200);
 }
 
 // ---------------------------------------------------------------- Bilder

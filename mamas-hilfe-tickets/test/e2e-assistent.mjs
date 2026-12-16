@@ -44,6 +44,7 @@ const startWizard = async (cat, sub) => {
   await mama.click(`a.tile-link:has-text("${cat}")`);
   await mama.click(`a.sub-link:has-text("${sub}")`);
 };
+const openFilters = async (p) => { if (!(await p.locator(".toolbar.open").count())) await p.click(".filter-toggle"); };
 const opt = (label) => mama.click(`button.opt:text-is("${label}")`);
 
 // ---------------- Pfad A: Drucker, Druckt nicht, Tipp hilft nicht, Ticket
@@ -100,6 +101,7 @@ await shot(admin, "35-admin-eingrenzung-desktop", true);
 await admin.goto(`${BASE}/admin/#/`);
 await admin.waitForSelector(`.kcard:has-text("#${tidA}")`);
 assert.ok((await admin.innerText(`.kcard:has-text("#${tidA}")`)).includes("Druckt nicht")); ok("Admin-Liste zeigt die Unterkategorie");
+await openFilters(admin);
 await admin.selectOption("select[aria-label=Unterkategorie]", { label: "Drucker › Druckt nicht" });
 await admin.waitForTimeout(150);
 const rows = await admin.locator(".kcard").count();

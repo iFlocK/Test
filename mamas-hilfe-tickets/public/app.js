@@ -1,5 +1,7 @@
 import { $, h, clear, api, setAuthHandler, toast, fmtWhen, CATEGORIES, imagePicker, thumbsFor, registerSW, poll, watchOnline } from "/common.js";
 import { icon } from "/icons.js";
+import { initPress } from "/motion.js";
+initPress();
 import { loadTree, findSub, createWizard } from "/triage.js";
 
 const app = $("#app");
@@ -219,7 +221,13 @@ function ticketForm({ category: presetCat = "", sub = null, triage = null, picke
   const c = CATEGORIES[presetCat];
   const err = h("div", { class: "error-box", role: "alert", hidden: true });
   const text = h("textarea", { class: "big", id: "desc", maxLength: 4000,
-    placeholder: triage ? "Hier kannst du noch etwas dazuschreiben …" : "Zum Beispiel: Mein Handy findet das WLAN nicht mehr.", "aria-describedby": "desc-hint" });
+    placeholder: triage ? "Hier kannst du noch etwas dazuschreiben …" : "Zum Beispiel: Mein Handy findet das WLAN nicht mehr.", "aria-describedby": "desc-hint desc-err" });
+  const descErr = h("p", { class: "field-error", id: "desc-err", role: "alert", hidden: true }, icon("alert"), "Bitte schreibe kurz, was nicht funktioniert.");
+  // Prüfung direkt am Feld: erst nach dem Verlassen des Feldes, danach beim Tippen
+  let touched = false;
+  const checkDesc = () => { const bad = text.value.trim().length < 3; descErr.hidden = !(touched && bad); text.setAttribute("aria-invalid", String(touched && bad)); return !bad; };
+  text.addEventListener("blur", () => { touched = text.value.length > 0; checkDesc(); });
+  text.addEventListener("input", () => { if (touched) checkDesc(); });
   if (triage) { text.value = `${c.label}: ${sub.label}.\n\n`; }
   const send = h("button", { class: "btn primary huge", type: "submit" }, icon("send"), "Abschicken");
   const tiles = h("div", { class: "tiles list", role: "radiogroup", "aria-label": "Wo ist das Problem?" },
@@ -237,7 +245,7 @@ function ticketForm({ category: presetCat = "", sub = null, triage = null, picke
     err.hidden = true;
     const desc = text.value.trim();
     if (!category) { err.textContent = "Bitte tippe oben auf eine Kachel: Wo ist das Problem?"; err.hidden = false; err.scrollIntoView({ block: "center" }); return; }
-    if (desc.length < 3) { err.textContent = "Bitte schreibe kurz, was nicht funktioniert."; err.hidden = false; text.focus(); return; }
+    touched = true; if (!checkDesc()) { text.focus(); descErr.scrollIntoView({ block: "center" }); return; }
     send.disabled = true; send.textContent = "Wird gesendet …";
     try {
       const images = await picker.uploadAll();
@@ -255,7 +263,7 @@ function ticketForm({ category: presetCat = "", sub = null, triage = null, picke
       ? [h("div", { class: "chosen" }, h("span", { class: "ico-tile" }, icon(c.ico)), `${c.label}: ${sub.label}`), recap]
       : h("fieldset", null, h("legend", null, "1. Wo ist das Problem?"), tiles),
     h("fieldset", null, h("legend", null, h("label", { for: "desc" }, triage ? "Möchtest du noch etwas dazuschreiben?" : "2. Was ist passiert?")), text,
-      h("div", { class: "hint", id: "desc-hint" }, triage ? "Du kannst den Text unten ergänzen oder einfach gleich abschicken." : "Schreib einfach in eigenen Worten. Du kannst auch das Mikrofon auf der Tastatur benutzen und sprechen."), pwNote),
+      h("div", { class: "hint", id: "desc-hint" }, triage ? "Du kannst den Text unten ergänzen oder einfach gleich abschicken." : "Schreib einfach in eigenen Worten. Du kannst auch das Mikrofon auf der Tastatur benutzen und sprechen."), descErr, pwNote),
     h("fieldset", null, h("legend", null, triage ? "Fotos (wenn du magst)" : "3. Foto (wenn du magst)"), picker.el,
       h("div", { class: "hint" }, "Zum Beispiel ein Foto vom Bildschirm oder von einer Fehlermeldung.")),
     err, send

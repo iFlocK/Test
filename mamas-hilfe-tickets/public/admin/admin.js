@@ -1,5 +1,7 @@
 import { $, h, clear, api, toast, fmtWhen, fmtFullDate, CATEGORIES, imagePicker, thumbsFor, registerSW, poll, watchOnline } from "/common.js";
 import { icon } from "/icons.js";
+import { spring, panel, gesture, reduced, initPress } from "/motion.js";
+initPress();
 
 const app = $("#app");
 const STATUS = { neu: "Neu", in_arbeit: "In Arbeit", wartet: "Wartet auf Rückmeldung", erledigt: "Erledigt" };
@@ -92,9 +94,10 @@ let menuEl = null;
 let menuCleanup = null;
 function closeMenu(restoreFocus = false) {
   if (!menuEl) return;
-  const trigger = menuEl._trigger;
-  menuEl.remove(); menuEl = null;
+  const el = menuEl, trigger = el._trigger;
+  menuEl = null;
   if (menuCleanup) { menuCleanup(); menuCleanup = null; }
+  if (el._ctl) { if (el._ctl.closed) el._finish(); else el._ctl.close(el._finish); } else el.remove();
   if (trigger) { trigger.setAttribute("aria-expanded", "false"); if (restoreFocus) trigger.focus(); }
 }
 function openMenu(trigger, t) {
@@ -108,10 +111,26 @@ function openMenu(trigger, t) {
   trigger.setAttribute("aria-expanded", "true");
   const r = trigger.getBoundingClientRect();
   if (window.innerWidth >= 900) {
-    el.style.top = Math.min(r.bottom + 6, window.innerHeight - el.offsetHeight - 8) + "px";
-    el.style.left = Math.max(8, Math.min(r.right - el.offsetWidth, window.innerWidth - el.offsetWidth - 8)) + "px";
-  } else el.classList.add("sheet");
-  const onDown = (e) => { if (!el.contains(e.target) && e.target !== trigger && !trigger.contains(e.target)) closeMenu(); };
+    // Popover entsteht am auslösenden Element (transform-origin am Auslöser)
+    const top = Math.min(r.bottom + 6, window.innerHeight - el.offsetHeight - 8), left = Math.max(8, Math.min(r.right - el.offsetWidth, window.innerWidth - el.offsetWidth - 8));
+    el.style.top = top + "px"; el.style.left = left + "px";
+    el.style.transformOrigin = `${r.left + r.width / 2 - left}px ${r.top + r.height / 2 - top}px`;
+  } else {
+    // Bottom-Sheet: kommt von unten, geht nach unten; folgt dem Finger, Schwung, weicher Rand, jederzeit wieder greifbar
+    el.classList.add("sheet");
+    el.prepend(h("div", { class: "grabber", "aria-hidden": "true" }));
+    const scrim = h("div", { class: "sheet-scrim", onclick: () => closeMenu(true) });
+    document.body.insertBefore(scrim, el);
+    const bg = board?.root;
+    el._finish = () => { el.remove(); scrim.remove(); if (bg) { bg.style.transform = ""; bg.style.opacity = ""; } };
+    el._ctl = panel(el, {
+      axis: "y",
+      onProgress: (p) => { scrim.style.opacity = String(p); if (bg && !reduced()) { bg.style.transformOrigin = "50% 0"; bg.style.transform = `scale(${1 - 0.04 * p})`; bg.style.opacity = String(1 - 0.15 * p); } },
+      onClosed: () => closeMenu(true),
+    });
+    el._ctl.open();
+  }
+  const onDown = (e) => { if (!el.contains(e.target) && e.target !== trigger && !trigger.contains(e.target) && !e.target.closest?.(".sheet-scrim")) closeMenu(); };
   const onKey = (e) => {
     if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeMenu(true); return; }
     const btns = [...el.querySelectorAll("button")];
@@ -123,13 +142,14 @@ function openMenu(trigger, t) {
   document.addEventListener("pointerdown", onDown, true);
   document.addEventListener("keydown", onKey, true);
   menuCleanup = () => { document.removeEventListener("pointerdown", onDown, true); document.removeEventListener("keydown", onKey, true); };
-  items[0].focus();
+  items[0].focus({ preventScroll: true });
 }
 
 // Statuswechsel über dieselbe API wie bisher (PATCH /tickets/:id). Optimistisch, bei Fehler zurückgesetzt.
-async function moveTicket(id, status) {
+async function moveTicket(id, status, undoable = true) {
   const t = tickets.find((x) => String(x.id) === String(id));
   if (!t || t.status === status) return;
+  const from = t.status;
   const prev = { status: t.status, updatedAt: t.updatedAt };
   t.status = status; t.updatedAt = new Date().toISOString();
   if (status === "erledigt") doneShown = Math.max(doneShown, DONE_STEP);
@@ -137,7 +157,8 @@ async function moveTicket(id, status) {
   try {
     const r = (await api("/tickets/" + t.id, { method: "PATCH", body: { status } })).ticket;
     Object.assign(t, { status: r.status, updatedAt: r.updatedAt, priority: r.priority });
-    toast(`#${t.id} nach „${STATUS[status]}“ verschoben`);
+    // Kleine Aktion: Rückgängig statt Bestätigungsdialog
+    toast(`#${t.id} nach „${STATUS[status]}“ verschoben`, false, undoable ? { label: "Rückgängig", onClick: () => moveTicket(t.id, from, false) } : null);
     drawBoard();
     drawerCtl?.refreshIf(t.id);
   } catch (e) {
@@ -145,6 +166,58 @@ async function moveTicket(id, status) {
     toast(e.message, true);
     drawBoard();
   }
+}
+
+// ------------------------------------------------------------ Karten ziehen (Maus/Stift, Pointer Events)
+// Die Karte folgt dem Zeiger 1:1 (Griff-Versatz bleibt), beim Loslassen fliegt sie per Feder (X und Y getrennt, mit Schwung) in die Zielspalte.
+function attachCardDrag(card, t) {
+  let ghost = null, r0 = null, over = null;
+  card.addEventListener("dragstart", (e) => e.preventDefault()); // Link-Ziehen des Browsers aus, wir ziehen per Pointer Events
+  const colAt = (x, y) => document.elementFromPoint(x, y)?.closest?.(".col") || null;
+  const setOver = (c) => { if (over === c) return; over?.classList.remove("over"); over = c; over?.classList.add("over"); };
+  const finish = () => { ghost?.remove(); ghost = null; card.classList.remove("ghost-hold"); document.querySelectorAll(".kcard.ghost-hold").forEach((k) => k.classList.remove("ghost-hold")); board?.root.classList.remove("dragging"); setOver(null); };
+  gesture(card, {
+    axis: "both",
+    ignore: (e) => e.pointerType === "touch" || !!e.target.closest(".kc-more"),
+    onStart: () => {
+      closeMenu();
+      r0 = card.getBoundingClientRect();
+      ghost = card.cloneNode(true);
+      ghost.removeAttribute("data-id");
+      ghost.classList.add("dragging");
+      Object.assign(ghost.style, { position: "fixed", left: r0.left + "px", top: r0.top + "px", width: r0.width + "px", margin: "0" });
+      ghost.setAttribute("aria-hidden", "true");
+      document.body.append(ghost);
+      card.classList.add("ghost-hold");
+      board?.root.classList.add("dragging");
+    },
+    onMove: ({ dx, dy, x, y }) => {
+      ghost.style.transform = `translate3d(${dx}px,${dy}px,0)`;
+      const c = colAt(x, y);
+      setOver(c && c.dataset.status !== t.status ? c : null);
+    },
+    onEnd: ({ dx, dy, vx, vy, x, y }) => {
+      const c = colAt(x, y);
+      const status = c && c.dataset.status !== t.status ? c.dataset.status : null;
+      let to = { x: 0, y: 0 }; // zurück an den Ausgangsplatz
+      const g = ghost;
+      let landed = null;
+      if (status) {
+        moveTicket(t.id, status); // optimistisch: Board ist sofort neu gezeichnet
+        landed = board?.root.querySelector(`.kcard[data-id="${CSS.escape(String(t.id))}"]`);
+        if (landed) { landed.classList.add("ghost-hold"); const r = landed.getBoundingClientRect(); to = { x: r.left - r0.left, y: r.top - r0.top }; }
+      }
+      const cur = { x: dx, y: dy };
+      let xDone = false, yDone = false;
+      g.dataset.moving = "1";
+      const place = () => { g.style.transform = `translate3d(${cur.x}px,${cur.y}px,0)`; };
+      const end = () => { if (!(xDone && yDone)) return; landed?.classList.remove("ghost-hold"); finish(); };
+      // X und Y als unabhängige Federn, mit der Loslass-Geschwindigkeit gestartet
+      spring({ from: dx, to: to.x, velocity: vx, response: 0.34, damping: 0.85, onUpdate: (v) => { cur.x = v; place(); }, onDone: () => { xDone = true; end(); } });
+      spring({ from: dy, to: to.y, velocity: vy, response: 0.34, damping: 0.85, onUpdate: (v) => { cur.y = v; place(); }, onDone: () => { yDone = true; end(); } });
+    },
+    onCancel: () => finish(),
+  });
 }
 
 // ------------------------------------------------------------ Board (Kanban)
@@ -158,21 +231,25 @@ function cardEl(t) {
   if (t.unread) chips.push(h("span", { class: "chip unread-chip" }, icon("message"), "Neue Antwort von Mama"));
   const more = h("button", { type: "button", class: "btn icon-only ghost kc-more", "aria-label": "Verschieben nach …", "aria-haspopup": "menu", "aria-expanded": "false", title: "Verschieben nach …",
     onclick: (e) => { e.stopPropagation(); menuEl && menuEl._trigger === e.currentTarget ? closeMenu() : openMenu(e.currentTarget, t); } }, icon("dots"));
-  const card = h("article", { class: "kcard" + (t.unread ? " unread" : "") + (fraud ? " fraud" : "") + (t.priority === "dringend" ? " urgent" : t.priority === "hoch" ? " high" : ""), draggable: true, "data-id": String(t.id), "data-status": t.status },
+  const card = h("article", { class: "kcard" + (t.unread ? " unread" : "") + (fraud ? " fraud" : "") + (t.priority === "dringend" ? " urgent" : t.priority === "hoch" ? " high" : ""), "data-id": String(t.id), "data-status": t.status },
     h("div", { class: "kc-top" }, h("span", { class: "kc-num" }, "#" + t.id), h("span", { class: "kc-cat" }, catIcon(t.category), catLabel(t.category)), more),
-    h("a", { class: "kc-title", href: `#/t/${t.id}`, draggable: false }, t.title),
+    h("a", { class: "kc-title", href: `#/t/${t.id}` }, t.title),
     t.subLabel ? h("div", { class: "kc-sub" }, t.subLabel) : null,
     chips.length ? h("div", { class: "kc-chips" }, chips) : null,
     h("div", { class: "kc-foot", title: `Zuletzt aktualisiert ${fmtFullDate(t.updatedAt)} · gemeldet ${fmtFullDate(t.createdAt)}` }, icon("clock"), `Aktualisiert ${ageText(t.updatedAt)}`));
-  card.addEventListener("dragstart", (e) => {
-    closeMenu();
-    e.dataTransfer.setData("text/plain", String(t.id));
-    e.dataTransfer.effectAllowed = "move";
-    card.classList.add("dragging");
-    board?.root.classList.add("dragging");
-  });
-  card.addEventListener("dragend", () => { card.classList.remove("dragging"); board?.root.classList.remove("dragging"); board?.cols.forEach((c) => c.classList.remove("over")); });
+  card.querySelector(".kc-title").setAttribute("draggable", "false");
+  attachCardDrag(card, t);
   return card;
+}
+
+// Tab-Wechsel: Feder auf scrollLeft (kritisch gedämpft), sofort unterbrechbar durch Berührung
+let colSpring = null;
+function scrollToCol(track, i) {
+  colSpring?.stop();
+  track.style.scrollSnapType = "none";
+  const restore = () => { track.style.scrollSnapType = ""; colSpring = null; };
+  colSpring = spring({ from: track.scrollLeft, to: track.children[i].offsetLeft - track.children[0].offsetLeft, response: 0.4, onUpdate: (v) => { track.scrollLeft = v; }, onDone: restore });
+  if (!track._grab) { track._grab = true; track.addEventListener("pointerdown", () => { colSpring?.stop(); restore(); }, { passive: true }); track.addEventListener("wheel", () => { colSpring?.stop(); restore(); }, { passive: true }); }
 }
 
 function drawBoard() {
@@ -229,14 +306,11 @@ function buildBoard() {
     const count = h("span", { class: "count" }, "0");
     const tc = h("span", { class: "count" }, "0");
     const tab = h("button", { type: "button", role: "tab", class: "tab s-" + s, id: "tab-" + s, "aria-selected": String(i === activeCol), "aria-controls": "col-" + s,
-      onclick: () => { activeCol = i; track.scrollTo({ left: i * track.clientWidth, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); markTab(i); } }, STATUS[s], tc);
+      onclick: () => { activeCol = i; scrollToCol(track, i); markTab(i); } }, STATUS[s], tc);
     tabs.push(tab); tabCounts.push(tc); tabBar.append(tab);
     const body = h("div", { class: "col-body" });
     const col = h("section", { class: "col s-" + s, id: "col-" + s, "data-status": s, "aria-labelledby": "colh-" + s, role: "tabpanel" },
       h("h2", { class: "col-head", id: "colh-" + s }, h("span", { class: "dot" }), STATUS[s], count), body);
-    col.addEventListener("dragover", (e) => { if (!e.dataTransfer?.types.includes("text/plain")) return; e.preventDefault(); e.dataTransfer.dropEffect = "move"; col.classList.add("over"); });
-    col.addEventListener("dragleave", (e) => { if (!col.contains(e.relatedTarget)) col.classList.remove("over"); });
-    col.addEventListener("drop", (e) => { e.preventDefault(); col.classList.remove("over"); const id = e.dataTransfer.getData("text/plain"); if (id) moveTicket(id, s); });
     heads.push(col); counts.push(count); bodies.push(body); cols.push(col); track.append(col);
   });
   const markTab = (i) => {
@@ -297,34 +371,52 @@ async function boardView(ticketId) {
 // ------------------------------------------------------------ Detail (Seitenleiste / Vollbild)
 function makeDrawer() {
   const host = $("#drawer-host");
-  const scrim = h("div", { class: "scrim", onclick: () => { location.hash = "#/"; } });
-  const panel = h("aside", { class: "drawer", role: "dialog", "aria-modal": "false", "aria-label": "Ticketdetails", tabindex: "-1" });
-  host.append(scrim, panel);
+  const wide = window.innerWidth >= 900;
+  const scrim = h("div", { class: "scrim" + (wide ? " parallel" : ""), onclick: () => { location.hash = "#/"; } });
+  const el = h("aside", { class: "drawer", role: "dialog", "aria-modal": "false", "aria-label": "Ticketdetails", tabindex: "-1" });
+  host.append(scrim, el);
   document.body.classList.add("drawer-open");
-  requestAnimationFrame(() => { scrim.classList.add("in"); panel.classList.add("in"); });
+  const bg = board?.root;
+  let gone = false;
+  const ctl = panel(el, {
+    axis: "x",
+    // Wisch nach rechts schließt (Touch/Stift von überall außer Eingabefeldern; Maus nur über „Schließen“)
+    ignore: (e) => e.pointerType === "mouse" || !!e.target.closest("textarea,input,select,dialog,.lightbox"),
+    onProgress: (p) => {
+      scrim.style.opacity = wide ? "1" : String(p);
+      if (bg && !wide && !reduced()) { bg.style.transformOrigin = "50% 0"; bg.style.transform = `scale(${1 - 0.04 * p})`; bg.style.opacity = String(1 - 0.2 * p); }
+    },
+    onClosed: () => { if (!gone) location.hash = "#/"; },
+  });
+  ctl.open();
   let cur = null; // { id, destroy(), refresh() }
   const lastFocus = document.activeElement;
   const onKey = (e) => {
-    if (e.key !== "Escape" || menuEl || $(".lightbox") || panel.querySelector("dialog[open]")) return;
+    if (e.key !== "Escape" || menuEl || $(".lightbox") || el.querySelector("dialog[open]")) return;
     location.hash = "#/";
   };
   document.addEventListener("keydown", onKey);
+  const cleanup = () => {
+    scrim.remove(); el.remove(); ctl.destroy();
+    if (bg) { bg.style.transform = ""; bg.style.opacity = ""; }
+    const card = lastFocus && document.body.contains(lastFocus) ? lastFocus : null;
+    card?.focus?.({ preventScroll: true });
+  };
   return {
     async open(id) {
       if (cur && String(cur.id) === String(id)) return;
       cur?.destroy();
-      clear(panel);
-      cur = await renderDetail(panel, id);
-      if (cur) panel.focus({ preventScroll: true });
+      clear(el);
+      cur = await renderDetail(el, id);
+      if (cur) el.focus({ preventScroll: true });
     },
     refreshIf(id) { if (cur && String(cur.id) === String(id)) cur.refresh(); },
     destroy() {
+      gone = true;
       cur?.destroy();
       document.removeEventListener("keydown", onKey);
       document.body.classList.remove("drawer-open");
-      scrim.remove(); panel.remove();
-      const card = lastFocus && document.body.contains(lastFocus) ? lastFocus : null;
-      card?.focus?.({ preventScroll: true });
+      if (ctl.closed) cleanup(); else ctl.close(cleanup);
     },
   };
 }
@@ -401,8 +493,11 @@ async function renderDetail(panel, id) {
     h("div", { class: "row2" }, h("label", { class: "muted" }, "Danach: "), after, h("span", { class: "spacer" }), send));
 
   const close = h("a", { class: "btn icon-only line", href: "#/", "aria-label": "Schließen", title: "Schließen" }, icon("close"));
+  const headEl = h("div", { class: "drawer-head" }, h("div", { class: "grow" }, title, meta), close);
+  const ro = typeof ResizeObserver === "function" ? new ResizeObserver(() => panel.style.setProperty("--head-h", headEl.offsetHeight + "px")) : null;
+  ro?.observe(headEl);
   panel.append(
-    h("div", { class: "drawer-head" }, h("div", { class: "grow" }, title, meta), close),
+    headEl,
     h("div", { class: "drawer-body" },
       h("div", { class: "card controls" },
         h("div", { class: "ctl-grid" }, h("label", null, "Status", statusSel), h("label", null, "Priorität", prioSel)),
@@ -456,7 +551,7 @@ async function renderDetail(panel, id) {
   syncList();
   const refresh = async () => { const n = (await api("/tickets/" + t.id)).ticket; if (n.updatedAt !== t.updatedAt || n.status !== t.status) { t = n; draw(false); } };
   pollStop = poll(refresh, 20000);
-  return { id: t.id, refresh, destroy() { pollStop?.(); picker?.destroy(); picker = null; } };
+  return { id: t.id, refresh, destroy() { pollStop?.(); ro?.disconnect(); picker?.destroy(); picker = null; } };
 }
 
 // ------------------------------------------------------------ Einstellungen

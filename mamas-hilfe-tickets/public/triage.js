@@ -2,6 +2,7 @@
 // Alle Texte kommen als Textknoten ins DOM (kein innerHTML).
 import { h, clear } from "/common.js";
 import { icon } from "/icons.js";
+import { spring, gesture, reduced, project, rubberSigned } from "/motion.js";
 
 let cached = null;
 export async function loadTree() {
@@ -35,6 +36,47 @@ export function createWizard({ sub, picker, mount, onFinish, onSolved, onBack, o
     return (memo[id] = r);
   }
   let dir = "fwd";
+  let lastPct = 0, screenEl = null, curX = 0, enterSp = null, exitSp = null;
+  mount.style.touchAction = "pan-y";
+
+  // Neuer Bildschirm: vorwärts von rechts, zurück von links (gleicher Weg hinein und hinaus); Feder, jederzeit unterbrechbar
+  function enter(el) {
+    screenEl = el; curX = 0;
+    enterSp?.stop(); exitSp?.stop();
+    if (reduced()) { el.style.opacity = "0"; void el.offsetWidth; el.style.transition = "opacity .2s ease"; el.style.opacity = "1"; return; }
+    const d = dir === "back" ? -36 : 36;
+    el.dataset.moving = "1";
+    const apply = (v) => { curX = v; el.style.transform = `translate3d(${v}px,0,0)`; el.style.opacity = String(1 - Math.min(1, Math.abs(v) / Math.abs(d)) * 0.85); };
+    apply(d);
+    enterSp = spring({ from: d, to: 0, response: 0.38, onUpdate: apply, onDone: () => { delete el.dataset.moving; el.style.transform = ""; el.style.opacity = ""; curX = 0; } });
+  }
+
+  // Wisch nach rechts = eine Frage zurück: folgt dem Finger 1:1, Schwung entscheidet, sonst federt der Bildschirm zurück
+  let base = 0;
+  mount.addEventListener("pointerdown", () => { base = curX; }, true);
+  gesture(mount, {
+    axis: "x",
+    ignore: (e) => e.pointerType === "mouse" || !!e.target.closest("input,textarea,select,.picker"),
+    dir: (dx) => dx > 0 || curX > 0,
+    onStart: () => { enterSp?.stop(); exitSp?.stop(); if (screenEl) screenEl.dataset.moving = "1"; },
+    onMove: ({ dx }) => {
+      if (!screenEl) return;
+      const x = base + dx;
+      curX = x < 0 ? rubberSigned(x, 80) : x;
+      screenEl.style.transform = `translate3d(${curX}px,0,0)`;
+      screenEl.style.opacity = String(1 - Math.min(1, curX / mount.clientWidth) * 0.5);
+    },
+    onEnd: ({ vx }) => {
+      if (!screenEl) return;
+      const el = screenEl, W = Math.max(mount.clientWidth, 1);
+      const commit = curX + project(vx) > W * 0.4;
+      if (reduced()) { if (commit) back(); else { el.style.transform = ""; el.style.opacity = ""; curX = 0; delete el.dataset.moving; } return; }
+      const apply = (v) => { curX = v; el.style.transform = `translate3d(${v}px,0,0)`; el.style.opacity = String(1 - Math.min(1, Math.max(v, 0) / W) * 0.5); };
+      exitSp = spring({ from: curX, to: commit ? W : 0, velocity: vx, response: 0.36, damping: Math.abs(vx) > 500 && !commit ? 0.8 : 1, onUpdate: apply,
+        onDone: () => { if (commit) back(); else { delete el.dataset.moving; el.style.transform = ""; el.style.opacity = ""; curX = 0; } } });
+    },
+    onCancel: () => { if (screenEl) { screenEl.style.transform = ""; screenEl.style.opacity = ""; curX = 0; } },
+  });
 
   function top() {
     const done = stack.length - 1;
@@ -42,7 +84,11 @@ export function createWizard({ sub, picker, mount, onFinish, onSolved, onBack, o
     const pct = Math.round((done / total) * 100);
     const bar = h("div", { class: "progress", role: "progressbar", "aria-label": "Fortschritt", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": pct },
       h("span", { class: "fill" }));
-    bar.firstChild.style.width = Math.max(pct, 6) + "%";
+    // Balken wächst per Feder (nur transform: scaleX)
+    const fill = bar.firstChild, target = Math.max(pct, 6) / 100;
+    fill.style.transform = `scaleX(${reduced() ? target : lastPct || target})`;
+    if (!reduced() && lastPct && lastPct !== target) spring({ from: lastPct, to: target, response: 0.45, onUpdate: (v) => { fill.style.transform = `scaleX(${v})`; } });
+    lastPct = target;
     return h("div", { class: "wiz-top" },
       h("button", { class: "back", type: "button", onclick: back }, icon("chevL"), "Zurück"), bar);
   }
@@ -115,7 +161,9 @@ export function createWizard({ sub, picker, mount, onFinish, onSolved, onBack, o
       body = [step, h("h1", { class: "wiz-q" }, "Foto"), h("p", { class: "wiz-text" }, n.text), picker.el,
         h("div", { class: "opts" }, h("button", { type: "button", class: "btn primary huge", onclick: cont }, "Weiter")), nav()];
     }
-    mount.append(top(), h("div", { class: "screen " + dir }, body));
+    const screen = h("div", { class: "screen " + dir }, body);
+    mount.append(top(), screen);
+    enter(screen);
     mount.querySelector("h1")?.setAttribute("tabindex", "-1");
   }
 
